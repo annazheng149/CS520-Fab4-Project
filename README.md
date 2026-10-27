@@ -39,15 +39,6 @@ On Windows, if `python` is not recognized, try:
 
 The script should print the database tables, columns, and basic counts.
 
-## Team Responsibilities
-
-- **Member 1:** Shared data preparation, validation, and setup instructions.
-- **Member 2:** RQ1 — Skill structure/documentation and reuse.
-- **Member 3:** RQ2 — Exact and near-duplicate skills.
-- **Member 4:** RQ3 — Skill maintenance activity.
-
-Everyone writes up their own methods and results and reviews another member's work.
-
 ## Sharing Changes
 
 Before starting work, pull the latest changes:
