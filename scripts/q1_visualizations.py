@@ -245,8 +245,9 @@ for position, median_value in [
     ax.annotate(
         f"Median: {median_value:,.0f}",
         xy=(position, median_value),
-        xytext=(14, 12),
+        xytext=(0, 55),
         textcoords="offset points",
+        ha="center",
         fontsize=10,
         fontweight="bold",
         color="#222222"
