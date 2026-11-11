@@ -1,0 +1,12 @@
+metric,value
+total_skills,12999.0
+single_repository_skills,10145.0
+multiple_repository_skills,2854.0
+median_length_single,4456.0
+median_length_multiple,4649.0
+median_difference,193.0
+spearman_rho,0.041155301985841684
+spearman_p_value,2.6819825362651942e-06
+mann_whitney_u,15223868.0
+mann_whitney_p_value,2.4698500830105594e-05
+rank_biserial_effect_size,0.05159614462059081
