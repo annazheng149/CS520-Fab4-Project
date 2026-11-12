@@ -1,0 +1,6 @@
+jaccard_threshold,num_near_dup_clusters,skills_in_near_dup_clusters,pct_skills_in_near_dup_clusters,pct_of_all_12999_skills,max_cluster_size,near_dup_pair_count,total_connected_components
+0.75,189,915,7.1179,7.039,374,2331,12129
+0.8,212,665,5.1731,5.1158,36,731,12402
+0.85,177,408,3.1739,3.1387,17,328,12624
+0.9,99,222,1.727,1.7078,5,148,12732
+0.95,58,129,1.0035,0.9924,4,84,12784
