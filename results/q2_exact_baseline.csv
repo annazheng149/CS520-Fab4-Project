@@ -1,0 +1,3 @@
+population,file_occurrences,distinct_contents,redundant_occurrences,redundant_occurrence_pct,distinct_content_repository_pairs,extra_content_repository_pairs
+all,29786,13000,16786,56.35533472,23413,10413
+known_non_fork,29719,12997,16722,56.26703456,23363,10366
