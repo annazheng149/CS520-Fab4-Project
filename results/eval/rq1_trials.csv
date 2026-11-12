@@ -1,0 +1,23 @@
+rq,item,value,meaning
+RQ1,spearman_length_vs_repo_count,"0.041 [0.024, 0.059] (negligible)",Do longer skills tend to be reused more? (95% bootstrap CI)
+RQ1,spearman_length_vs_owner_count,"0.065 [0.047, 0.083] (negligible)",Do longer skills tend to be reused more? (95% bootstrap CI)
+RQ1,rank_biserial_length_reused_2+_repos,"0.052 [0.028, 0.074] (negligible)",How much longer are reused skills than non-reused ones?
+RQ1,rank_biserial_length_reused_2+_owners,"0.095 [0.070, 0.120] (negligible)",How much longer are reused skills than non-reused ones?
+RQ1,reuse_rate_Q1 shortest,16.7% (median 1107 chars),Share of skills adopted by 2+ owners in this length band
+RQ1,reuse_rate_Q2,15.5% (median 3132 chars),Share of skills adopted by 2+ owners in this length band
+RQ1,reuse_rate_Q3,18.6% (median 6133 chars),Share of skills adopted by 2+ owners in this length band
+RQ1,reuse_rate_Q4 longest,22.7% (median 13155 chars),Share of skills adopted by 2+ owners in this length band
+RQ1,chi_square_quartiles,"chi2=65.3, p=4.3e-14",Is the reuse rate different across length bands?
+RQ1,spearman_max_stars_vs_repo_count,0.470,Stars taken as max over all copies (used in the extended analysis)
+RQ1,same_with_randomly_shuffled_stars,0.358 (sd 0.087),Part of the correlation produced by max() alone
+RQ1,spearman_rep_repo_stars_vs_repo_count,0.020,Stars of the skill's own repo: an unbiased popularity control
+RQ1,nb_irr_log2_length_All,"1.096 [1.061, 1.132]","Change in extra adopters when length doubles, other factors fixed"
+RQ1,nb_irr_frontmatter_valid_All,"3.878 [3.172, 4.743]",Change in extra adopters when the YAML header is valid
+RQ1,nb_irr_log1p_rep_stars_All,"0.877 [0.850, 0.904]",Popularity control
+RQ1,nb_dispersion_alpha_All,9.81 (AIC NB 21626 vs Poisson 50762),alpha > 0 and lower AIC justify negative binomial over Poisson
+RQ1,nb_irr_log2_length_Strict,"1.187 [1.141, 1.234]","Change in extra adopters when length doubles, other factors fixed"
+RQ1,nb_irr_frontmatter_valid_Strict,"4.817 [3.886, 5.971]",Change in extra adopters when the YAML header is valid
+RQ1,nb_irr_log1p_rep_stars_Strict,"0.869 [0.843, 0.897]",Popularity control
+RQ1,nb_dispersion_alpha_Strict,9.62 (AIC NB 21089 vs Poisson 49727),alpha > 0 and lower AIC justify negative binomial over Poisson
+RQ1,split_half_0_spearman_length_vs_owner_count,0.059 (n=6470),Same sign and size in both halves = stable
+RQ1,split_half_1_spearman_length_vs_owner_count,0.072 (n=6529),Same sign and size in both halves = stable

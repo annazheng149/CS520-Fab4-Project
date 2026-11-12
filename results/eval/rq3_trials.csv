@@ -1,0 +1,18 @@
+rq,item,value,meaning
+RQ3,single_commit_skills_pct,67.4%,"Never edited after being added; if high, commit counts carry little spread"
+RQ3,median_age_days,86,Ecosystem is young; long abandonment windows leave few skills
+RQ3,stars_top_third_cutoff,2 stars,Popularity split by repository attention
+RQ3,adopted_by_2plus_owners_pct,21.6%,Popularity split by adoption
+RQ3,inactive_60d,87.9% of 1950 eligible,No commit in the last N days (only skills older than N days can be judged)
+RQ3,inactive_90d,86.3% of 1428 eligible,No commit in the last N days (only skills older than N days can be judged)
+RQ3,inactive_180d,77.9% of 149 eligible,No commit in the last N days (only skills older than N days can be judged)
+RQ3,popular_stars_vs_commit_count,rho 0.140 | age-controlled 0.134 | rank-biserial 0.096 (negligible),Do stars top third skills get more commit count?
+RQ3,popular_stars_vs_lifespan_days,rho 0.146 | age-controlled 0.138 | rank-biserial 0.103 (negligible),Do stars top third skills get more lifespan days?
+RQ3,popular_stars_vs_update_rate_per_30d,rho 0.125 | age-controlled 0.129 | rank-biserial 0.082 (negligible),Do stars top third skills get more update rate per 30d?
+RQ3,inactive_90d_by_popular_stars,popular 82.4% vs others 89.3% (p=0.00023),Simple abandonment comparison
+RQ3,kaplan_meier_popular_stars,"not yet abandoned 30 days after creation: popular 59.4% vs others 60.6%; log-rank chi2 1.6, p=0.21","Time until abandonment, counting skills still active as censored"
+RQ3,popular_owners_vs_commit_count,rho -0.195 | age-controlled -0.211 | rank-biserial -0.219 (small),Do 2+ owners skills get more commit count?
+RQ3,popular_owners_vs_lifespan_days,rho -0.197 | age-controlled -0.218 | rank-biserial -0.222 (small),Do 2+ owners skills get more lifespan days?
+RQ3,popular_owners_vs_update_rate_per_30d,rho -0.211 | age-controlled -0.209 | rank-biserial -0.238 (small),Do 2+ owners skills get more update rate per 30d?
+RQ3,inactive_90d_by_popular_owners,popular 97.3% vs others 82.4% (p=1.1e-12),Simple abandonment comparison
+RQ3,kaplan_meier_popular_owners,"not yet abandoned 30 days after creation: popular 45.0% vs others 64.4%; log-rank chi2 84.3, p=4.2e-20","Time until abandonment, counting skills still active as censored"

@@ -1,0 +1,32 @@
+rq,test,p_value,q_value_bh,significant_q_0.05
+RQ2,mann-whitney jaccard_3shingle same-name vs random,0.0,0.0,True
+RQ2,mann-whitney tfidf_cosine same-name vs random,0.0,0.0,True
+RQ2,binomial exact copy rate vs 50%,6.845140760628346e-107,7.073312119315957e-106,True
+RQ2,mann-whitney line_diff_ratio same-name vs random,4.8010981595869966e-79,3.7208510736799225e-78,True
+RQ1,NB regression frontmatter_valid (Strict),1.117384016806355e-46,6.9277809041994004e-46,True
+RQ1,NB regression frontmatter_valid (All),8.178828042207187e-40,4.2257278218070464e-39,True
+RQ3,spearman 2+ owners vs update_rate_per_30d,1.6347359178671229e-31,7.23954477912583e-31,True
+RQ3,mann-whitney update_rate_per_30d by 2+ owners,4.807761148987353e-29,1.8630074452325994e-28,True
+RQ3,spearman 2+ owners vs lifespan_days,9.350930805399127e-28,3.2208761663041438e-27,True
+RQ3,spearman 2+ owners vs commit_count,2.9687594687799804e-27,9.20315435321794e-27,True
+RQ3,mann-whitney lifespan_days by 2+ owners,2.0680057499449968e-25,5.828016204390446e-25,True
+RQ3,mann-whitney commit_count by 2+ owners,7.35132674690472e-25,1.899092742950386e-24,True
+RQ3,log-rank by 2+ owners,4.1986119571096036e-20,1.001207466695367e-19,True
+RQ1,NB regression log1p_rep_stars (Strict),2.622749579509963e-18,5.807516926057776e-18,True
+RQ1,NB regression log2_length (Strict),1.1429118506852568e-17,2.3620178247495305e-17,True
+RQ1,NB regression log1p_rep_stars (All),6.316302980076744e-17,1.2237837023898692e-16,True
+RQ3,spearman stars top third vs lifespan_days,7.400864816429662e-16,1.349569466525409e-15,True
+RQ3,spearman stars top third vs commit_count,1.2878701897981895e-14,2.217998660207993e-14,True
+RQ1,chi-square reuse rate across length quartiles,4.250909633095131e-14,6.935694664523635e-14,True
+RQ1,spearman length vs owner_count,8.738492884185034e-14,1.3544663970486802e-13,True
+RQ1,"mann-whitney length, reused (2+ owners) vs not",4.786145848623372e-13,7.065262919396406e-13,True
+RQ3,chi-square inactive 90d by 2+ owners,1.1483687920830188e-12,1.61815602520789e-12,True
+RQ3,spearman stars top third vs update_rate_per_30d,5.741359719089456e-12,7.738354403990137e-12,True
+RQ3,mann-whitney lifespan_days by stars top third,1.0766024049007083e-08,1.390611439663415e-08,True
+RQ1,NB regression log2_length (All),2.6937786890598744e-08,3.340285574434244e-08,True
+RQ3,mann-whitney commit_count by stars top third,9.924141866528829e-08,1.1832630687015142e-07,True
+RQ1,spearman length vs repo_count,2.6819825362651942e-06,3.0793132823785564e-06,True
+RQ3,mann-whitney update_rate_per_30d by stars top third,5.172602495889345e-06,5.726809906163204e-06,True
+RQ1,"mann-whitney length, reused (2+ repos) vs not",2.4698500830105594e-05,2.6401845714940465e-05,True
+RQ3,chi-square inactive 90d by stars top third,0.0002324566365930934,0.0002402051911461965,True
+RQ3,log-rank by stars top third,0.2066552991306885,0.2066552991306885,False

@@ -1,0 +1,16 @@
+rq,item,value,meaning
+all,file_occurrences,29786,Rows in artifacts
+all,distinct_skills,13000,One representative per file_sha
+all,file_sha_without_exactly_one_representative,0,Must be 0 or dedup-based reuse counts are wrong
+all,content_hash_verified_pct,100.0,Downloaded text matches its git hash
+all,unusable_length,1,Missing content or body_chars <= 0; excluded everywhere
+all,stubs_under_100_chars,145,Too short to be real instructions; excluded in Strict
+all,symlink_like_bodies,59,"Body is a file path, not instructions; excluded in Strict"
+all,non_standard_filename,237,skill.md / Skill.md etc. (older format); excluded in Strict
+all,frontmatter_valid_pct,86.85,YAML header parsed
+all,sibling_listing_truncated_pct,13.5,Bundled-file counts undercounted for these
+all,strict_population,12611,Skills left after all Strict filters
+all,sample_share_of_full_dataset_pct,0.692,Pairs of near-duplicates are both visible only about share^2 of the time
+RQ3,skills_with_history,3010,Only these have commit data
+RQ3,history_bot_last_commit,33,Bot-maintained skills; flag in RQ3
+RQ3,snapshot_date,2026-07-23,Latest commit in the sample
