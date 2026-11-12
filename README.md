@@ -54,14 +54,3 @@ For example:
 
 Coordinate before editing the same file. Share code, notes, and small results;
 do not upload the database or dataset ZIP.
-
-## Evaluation
-
-`docs/EVALUATION.md` lists the metrics and statistical tests available for each
-research question, what each one tells us, and which ones the sanity checks
-recommend. To rerun the checks:
-
-    pip install -r requirements.txt
-    python scripts/eval_sanity_checks.py
-
-Results are written to `results/eval/` and figures to `figures/eval_*.png`.

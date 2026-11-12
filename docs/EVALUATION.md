@@ -33,7 +33,7 @@ All numbers below come from `scripts/eval_sanity_checks.py` on `data/agent_skill
 
 ## RQ1: Is instruction length associated with reuse across repositories?
 
-Existing work (Anna, main): `body_chars`, `repository_count`, Spearman, Mann-Whitney U with rank-biserial. Those stay. The additions below make the conclusion stronger.
+Existing RQ1 work: `body_chars`, `repository_count`, Spearman, Mann-Whitney U with rank-biserial. Those stay. The additions below make the conclusion stronger.
 
 ### Metrics
 | Metric | Definition | Link to RQ1 | What it helps us achieve | Formula |
