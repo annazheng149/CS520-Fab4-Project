@@ -1,0 +1,79 @@
+{
+  "source": "https://github.com/giuseppedestefanis/gitskills-sample",
+  "seed": 42,
+  "primary_threshold": 0.8,
+  "thresholds": [
+    0.75,
+    0.8,
+    0.85,
+    0.9,
+    0.95
+  ],
+  "signature_permutations": 128,
+  "lsh_bands": 32,
+  "lsh_rows_per_band": 4,
+  "candidate_pairs": 82093,
+  "data_quality": {
+    "artifact_rows": 29786,
+    "missing_hash_rows": 0,
+    "distinct_contents": 13000,
+    "representatives": 13000,
+    "usable_representatives": 12999,
+    "unusable_representatives": 1,
+    "near_duplicate_eligible": 12851,
+    "strict_eligible": 12611,
+    "excluded_under_100_chars": 144,
+    "unknown_fork_occurrences": 67,
+    "missing_owner_occurrences": 0,
+    "database_sha256": "683888c923a51952fb66f83f21351ed5bf1127ddddf380e517592ae27c367658"
+  },
+  "exact_baselines": [
+    {
+      "population": "all",
+      "file_occurrences": 29786,
+      "distinct_contents": 13000,
+      "redundant_occurrences": 16786,
+      "redundant_occurrence_pct": 56.35533472100987,
+      "distinct_content_repository_pairs": 23413,
+      "extra_content_repository_pairs": 10413
+    },
+    {
+      "population": "known_non_fork",
+      "file_occurrences": 29719,
+      "distinct_contents": 12997,
+      "redundant_occurrences": 16722,
+      "redundant_occurrence_pct": 56.267034557017396,
+      "distinct_content_repository_pairs": 23363,
+      "extra_content_repository_pairs": 10366
+    }
+  ],
+  "reuse": {
+    "multi_repo_all": 2854,
+    "multi_repo_non_fork": 2851,
+    "multi_owner_all": 2391
+  },
+  "retrieval_audit": {
+    "anchor_count": 16,
+    "positive_enriched_anchor_count": 8,
+    "comparisons": 205480,
+    "threshold": 0.8,
+    "exact_matches": 16,
+    "retrieved_matches": 16,
+    "missed_matches": 0,
+    "observed_retrieval_fraction": 1.0,
+    "scope": "Deterministic mixed random/positive-enriched anchors versus all eligible skills; not a population recall estimate",
+    "missed_pairs": []
+  },
+  "manual_validation": {
+    "sample_pairs": 50,
+    "rater1_labeled": 0,
+    "rater2_labeled": 0,
+    "paired_binary_labels": 0,
+    "status": "pending",
+    "agreement": null,
+    "cohens_kappa": null,
+    "rater1_yes_fraction": null,
+    "rater2_yes_fraction": null
+  },
+  "script_sha256": "fc55acfcd7808b49d9e12dd74cbe731a14ee9c7f15eec3a6683650a4f210d54a"
+}

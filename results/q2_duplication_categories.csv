@@ -1,0 +1,10 @@
+scope,category,skills,denominator,pct
+all,Exact reuse across repositories,2854,12999,21.95553504
+all,Near duplication not assessed,125,12999,0.96161243
+all,Near-duplicate match only,303,12999,2.33094853
+all,No cross-repository match detected,9717,12999,74.75190399
+known_non_fork,Exact reuse across repositories,2851,12999,21.93245634
+known_non_fork,Near duplication not assessed,125,12999,0.96161243
+known_non_fork,Near-duplicate match only,303,12999,2.33094853
+known_non_fork,No cross-repository match detected,9717,12999,74.75190399
+known_non_fork,No repository in scope,3,12999,0.02307870

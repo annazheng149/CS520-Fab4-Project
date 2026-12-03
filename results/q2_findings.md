@@ -1,35 +1,58 @@
-# Q2: Are Developers Creating New AI Agent Skills, or Mostly Copying and Slightly Modifying Existing Skills?
+# RQ2: exact reuse and near-duplicate skills
 
-## 1. Methodology
-To distinguish verbatim reuse from "copy-and-tweak" cloning, we conducted a two-stage duplication analysis across the GitSkills sample dataset ($29,786$ total skill occurrences across $11,841$ repositories and $10,786$ distinct owners):
-1. **Exact Duplication Baseline:** We grouped all $29,786$ occurrences by exact content hash (`file_sha`) across all repositories, non-fork repositories (`repos.is_fork = 0`), and distinct repository owners (`repos.owner`).
-2. **Near-Duplicate Clustering via MinHash + LSH:** From the $12,999$ valid representative skills, we filtered out $144$ trivial stubs (`body_chars < 100`), leaving $12,855$ substantive skills. Each skill was tokenized into normalized whitespace 3-word shingles and indexed with a 128-permutation universal MinHash (`seed=42`) and Locality-Sensitive Hashing (LSH). Candidate pairs within $\pm 30\%$ character length were linked across a sensitivity grid of Jaccard similarity thresholds $J \in [0.75, 0.80, 0.85, 0.90, 0.95]$ and grouped via connected components (`scipy.sparse.csgraph.connected_components`).
+**Status: sample-data pipeline completed; human validation pending.**
 
----
+## Data and method
 
-## 2. Exact Duplication Baseline Results
-- **File Occurrence Level ($N = 29,786$):** Exactly **$16,786$ occurrences ($56.36\%$)** are verbatim, unmodified copies of an existing `file_sha` ($16,723$ across non-fork repositories, or $56.27\%$).
-- **Distinct Skill Level ($N = 12,999$):**
-  - **$2,854$ distinct skills ($21.96\%$)** are reused verbatim across multiple repositories ($2,851$ excluding the 3 null-metadata single-repo skills).
-  - **$2,469$ distinct skills ($18.99\%$)** are reused verbatim across multiple **distinct repository owners**, showing that $86.5\%$ of multi-repo exact reuse crosses organizational/user boundaries rather than merely staying within one developer's own repositories.
+Source: [GitSkills sample](https://github.com/giuseppedestefanis/gitskills-sample). Database SHA-256: `683888c923a51952fb66f83f21351ed5bf1127ddddf380e517592ae27c367658`.
+There are 29,786 occurrences and 13,000 distinct contents. Following the baseline RQ1 cohort, 12,999 have usable text and positive body length; 1 representative(s) are excluded. Near-duplicate detection assesses 12,851 contents with at least 100 body characters and three words. The strict check uses exact filename SKILL.md and excludes symlink-like bodies (12,611 contents).
 
----
+Exact reuse groups byte-identical file_sha values. All-repository counts are primary, matching Anna's RQ1; known-non-fork counts and known owner counts are secondary. Unknown fork or owner metadata is reported, never replaced by all-repository counts or an invented owner.
 
-## 3. Near-Duplicate Clustering & Threshold Sensitivity
+Candidates use Rahul's 128-permutation MinHash and 32 bands of four rows, seed 42. Final edges use exact set Jaccard over lowercase whitespace-normalized three-word shingles of the full file, including front matter. A shingle-count size bound filters impossible matches. No MinHash-estimate cutoff or character-length cutoff decides final similarity. Connected components group verified edges; not every pair in a component necessarily passes the threshold.
 
-| Jaccard Threshold ($J$) | Near-Duplicate Clusters ($>1$ skill) | Skills in Near-Duplicate Clusters | % of Non-Stub Skills ($N=12,855$) | % of All Valid Skills ($N=12,999$) | Max Cluster Size | Near-Duplicate Pairs |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| $0.75$ | $189$ | $915$ | $7.12\%$ | $7.04\%$ | $374$ | $2,331$ |
-| **$0.80$ (Primary)** | **$212$** | **$665$** | **$5.17\%$** | **$5.12\%$** | **$36$** | **$731$** |
-| $0.85$ | $177$ | $408$ | $3.17\%$ | $3.14\%$ | $17$ | $328$ |
-| $0.90$ | $99$ | $222$ | $1.73\%$ | $1.71\%$ | $5$ | $148$ |
-| $0.95$ | $58$ | $129$ | $1.00\%$ | $0.99\%$ | $4$ | $84$ |
+## Computed results
 
-**Key Findings at Primary Threshold ($J = 0.80$):**
-- **Near-Duplicate Modification is Relatively Rare Compared to Exact Copying:** Only **$665$ distinct skills ($5.17\%$ of non-stub skills)** belong to one of the **$212$ near-duplicate clusters** ($731$ clone pairs). Of these $665$ skills, $146$ are *also* reused verbatim in multiple repositories, while $519$ ($3.99\%$ of all skills) appear as single-repo modified clones.
-- **Cluster Structure:** Most near-duplicate clusters are small pairs or triplets ($145$ clusters of size 2, $33$ of size 3), with a maximum cluster size of $36$ (template-generated skill variants). Lowering the threshold to $J = 0.75$ triggers single-linkage chaining across shared boilerplate templates (inflating the largest component to $374$), validating $J = 0.80$ as the sharpest elbow point.
+- Redundant file occurrences beyond one per hash: **16,786/29,786 (56.36%)**. This includes repeated paths within a repository and is not a count of developer copying actions.
+- Usable distinct contents in multiple repositories: **2,854/12,999 (21.96%)**.
+- Usable contents in multiple known non-fork repositories: **2,851**; in multiple known owners: **2,391**.
+- At exact Jaccard >= 0.80: **664 verified pairs**, **243 non-singleton clusters**, **660 member contents**.
+- Of those pairs, **478** span distinct repositories, involving **551/12,851 (4.29%)** assessed contents. Near-duplicate membership may overlap exact reuse.
 
----
+### Disjoint categories (all usable contents, all repositories)
 
-## 4. Conclusion for RQ2
-When developers reuse AI agent skills across GitHub, **they overwhelmingly copy skills verbatim without modification ($56.4\%$ of all file occurrences; $22.0\%$ of distinct skills)** rather than forking and tweaking the text ($5.2\%$ of distinct skills in near-duplicate clusters at $J \ge 0.80$). Conversely, among distinct `file_sha` artifacts, **$74.1\%$ ($9,626 / 12,999$)** are genuinely unique single-repository skills with neither exact multi-repo copies nor near-duplicate clones.
+| Category | Contents | Share |
+| --- | ---: | ---: |
+| Exact reuse across repositories | 2,854 | 21.96% |
+| Near duplication not assessed | 125 | 0.96% |
+| Near-duplicate match only | 303 | 2.33% |
+| No cross-repository match detected | 9,717 | 74.75% |
+
+### Threshold sensitivity
+
+| Population | Threshold | Assessed | Cross-repo near-duplicate contents | Share |
+| --- | ---: | ---: | ---: | ---: |
+| eligible | 0.75 | 12,851 | 764 | 5.95% |
+| eligible | 0.80 | 12,851 | 551 | 4.29% |
+| eligible | 0.85 | 12,851 | 283 | 2.20% |
+| eligible | 0.90 | 12,851 | 195 | 1.52% |
+| eligible | 0.95 | 12,851 | 109 | 0.85% |
+| strict | 0.75 | 12,611 | 761 | 6.03% |
+| strict | 0.80 | 12,611 | 550 | 4.36% |
+| strict | 0.85 | 12,611 | 283 | 2.24% |
+| strict | 0.90 | 12,611 | 195 | 1.55% |
+| strict | 0.95 | 12,611 | 109 | 0.86% |
+
+## Validation and interpretation
+
+A retrieval audit compares 16 mixed random/positive-enriched anchor skills against all eligible skills (205,480 comparisons). It found 16 exact-threshold matches; LSH retrieved 16, missing 0. This is a limited retrieval check, not population recall or human precision.
+
+Human review status: **pending**; 0/50 pairs have two binary ratings. Use the CSV and ignored data/q2_manual_review.html. Reruns preserve labels. Agreement and Cohen's kappa are calculated only from real paired yes/no ratings and saved in q2_summary.json.
+
+The sample is selected by content hash. Exact-content occurrence groups are complete, but a similar, different-hash version may be absent. LSH can miss pairs; templates can create false positives. These are descriptive sample results, not estimates of copying intent, provenance or full-ecosystem originality. Do not interpret no match as original, or infer which repository copied which. Unknown metadata and unassessed short texts remain explicit. Cluster chaining and front-matter/template similarity need manual review. No independent-file binomial significance claim is made for clustered occurrences.
+
+## Contribution and reproducibility
+
+Uses Anna's RQ1 representative cohort, adapts Rahul's initial MinHash/LSH approach (commit 72f0ff1), and includes threshold, strict-cohort and two-rater checks discussed in Anshuman's evaluation guide. This version adds exact verification, cross-repository evidence, consistent missing-metadata handling, computed reporting, repeatable tests and review artifacts.
+
+Run `py scripts/q2_duplication_clustering.py` and `py -m unittest discover -s tests -p test_q2*.py`. The sample run does not require RQ3 or changes to RQ1. See docs/RQ2.md for details.

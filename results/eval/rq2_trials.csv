@@ -1,0 +1,21 @@
+rq,item,value,meaning
+RQ2,exact_copy_rate_occurrences,"56.4% [55.8, 56.9]",Share of all skill files that are byte-identical copies of another
+RQ2,skills_copied_to_2plus_repos_pct,22.0%,Distinct skills with any exact copy
+RQ2,skills_copied_by_2plus_owners_pct,18.4%,"Copied by other developers, not only within one owner's repos"
+RQ2,copies_that_stay_within_one_owner_pct,16.2%,Multi-repo copies that never leave one developer
+RQ2,names_with_2plus_variants,549,Front-matter names shared by different contents (likely copy-then-edit)
+RQ2,same_name_pairs_scored,3277,Pairs used to compare similarity measures
+RQ2,separation_auc_jaccard_3shingle,0.796,How well the measure separates same-name variants from unrelated skills (1.0 = perfect)
+RQ2,false_positive_rate_jaccard_3shingle_at_0.8,0.00%,Unrelated pairs wrongly called near-duplicates (lower = better precision)
+RQ2,same_name_pairs_at_0.8_jaccard_3shingle,5.2%,Same-name pairs this measure calls near-duplicates
+RQ2,separation_auc_tfidf_cosine,0.933,How well the measure separates same-name variants from unrelated skills (1.0 = perfect)
+RQ2,false_positive_rate_tfidf_cosine_at_0.8,0.00%,Unrelated pairs wrongly called near-duplicates (lower = better precision)
+RQ2,same_name_pairs_at_0.8_tfidf_cosine,9.4%,Same-name pairs this measure calls near-duplicates
+RQ2,separation_auc_line_diff_ratio,0.630,How well the measure separates same-name variants from unrelated skills (1.0 = perfect)
+RQ2,false_positive_rate_line_diff_ratio_at_0.8,0.00%,Unrelated pairs wrongly called near-duplicates (lower = better precision)
+RQ2,same_name_pairs_at_0.8_line_diff_ratio,5.8%,Same-name pairs this measure calls near-duplicates
+RQ2,spearman_jaccard_vs_line_diff,0.586,Agreement between the two text-similarity measures
+RQ2,skills_with_same_name_near_dup_jaccard_0.7,291 (2.3% of skills),Lower bound on copy-then-modify (only same-name pairs searched)
+RQ2,skills_with_same_name_near_dup_jaccard_0.8,246 (1.9% of skills),Lower bound on copy-then-modify (only same-name pairs searched)
+RQ2,skills_with_same_name_near_dup_jaccard_0.9,186 (1.4% of skills),Lower bound on copy-then-modify (only same-name pairs searched)
+RQ2,median_modification_size_near_dups,3.7% of lines changed,How 'slight' the edits are in near-duplicate pairs

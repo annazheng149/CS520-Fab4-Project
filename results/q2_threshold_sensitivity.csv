@@ -1,6 +1,11 @@
-jaccard_threshold,num_near_dup_clusters,skills_in_near_dup_clusters,pct_skills_in_near_dup_clusters,pct_of_all_12999_skills,max_cluster_size,near_dup_pair_count,total_connected_components
-0.75,189,915,7.1179,7.039,374,2331,12129
-0.8,212,665,5.1731,5.1158,36,731,12402
-0.85,177,408,3.1739,3.1387,17,328,12624
-0.9,99,222,1.727,1.7078,5,148,12732
-0.95,58,129,1.0035,0.9924,4,84,12784
+population,jaccard_threshold,skills_assessed,near_duplicate_pairs,near_duplicate_clusters,skills_in_near_duplicate_clusters,max_cluster_size,cross_repo_pairs,cross_repo_near_duplicate_skills,cross_repo_near_duplicate_pct
+eligible,0.75000000,12851,1837,205,888,54,1456,764,5.94506264
+eligible,0.80000000,12851,664,243,660,16,478,551,4.28760408
+eligible,0.85000000,12851,233,154,345,6,194,283,2.20216326
+eligible,0.90000000,12851,145,94,210,6,136,195,1.51739164
+eligible,0.95000000,12851,79,51,116,5,74,109,0.84818302
+strict,0.75000000,12611,1807,204,885,54,1426,761,6.03441440
+strict,0.80000000,12611,653,243,659,16,467,550,4.36127191
+strict,0.85000000,12611,233,154,345,6,194,283,2.24407264
+strict,0.90000000,12611,145,94,210,6,136,195,1.54626913
+strict,0.95000000,12611,79,51,116,5,74,109,0.86432480
