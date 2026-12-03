@@ -1,37 +1,71 @@
-# Q3: Do Popular/Reused AI Agent Skills Continue to Improve Over Time, or Do Developers Stop Maintaining Them?
+# Q3: Do Popular AI Agent Skills Continue to Improve Over Time, or Do Developers Stop Maintaining Them?
 
-## 1. Methodology & Right-Censoring Control
-We analyzed the $N = 3,010$ representative skills in `agent_skills_sample.db` that have full Git commit history (`history_fetched = 1`). For each skill, we extracted:
-- `total_commits` (`commit_count`), `unique_authors` (excluding `Bot`-typed authors; $36$ skills had bot commits), `first_commit_date`, `last_commit_date`, `active_lifespan_days` ($\text{last} - \text{first}$), and `days_since_last_commit` measured up to the snapshot cutoff (`2026-07-31`).
-- To eliminate right-censoring bias when evaluating $180$-day abandonment (`days_since_last_commit >= 180`), we filtered out newly created skills/repositories where either the repository creation date or first skill commit occurred less than $180$ days before `2026-07-31`, yielding the **Uncensored 180-Day Cohort ($N = 183$)**. We also evaluated sensitivity across $90$-day ($N = 1,542$ uncensored skills) and $365$-day windows, as well as across all $N = 3,010$ skills.
-
----
-
-## 2. Core Findings: "Copy-and-Freeze" vs. Active Local Evolution
-
-Contrary to traditional open-source libraries where widely reused packages attract more commits and longer maintenance lifespans, **reused AI agent skills exhibit significantly fewer commits, shorter active lifespans, and much higher abandonment rates than single-repository skills**:
-
-### A. Uncensored 180-Day Cohort ($N = 183$: $135$ Reused vs. $48$ Single-Use)
-| Metric | Reused Skills (`repo_count > 1`, $n=135$) | Single-Use Skills (`repo_count == 1`, $n=48$) | Mann-Whitney $U$ | Rank-Biserial $r_{rb}$ | $p$-value | Spearman $\rho$ (with `repo_count_non_fork`) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `total_commits` | Mean $1.55$ (Med $1.00$) | Mean $4.52$ (Med $2.00$) | $1,889.0$ | $-0.4170$ | $1.34 \times 10^{-6}$ | $-0.3884$ ($p = 5.53 \times 10^{-8}$) |
-| `active_lifespan_days` | Mean $5.81\text{d}$ (Med $0.00\text{d}$) | Mean $56.83\text{d}$ (Med $19.31\text{d}$) | $1,672.5$ | $-0.4838$ | $2.44 \times 10^{-8}$ | $-0.4112$ ($p = 7.39 \times 10^{-9}$) |
-| `is_abandoned` ($\ge 180\text{d}$) | **$91.1\%$** ($123/135$) | **$41.7\%$** ($20/48$) | $4,842.0$ | $+0.4944$ | $1.27 \times 10^{-12}$ | $+0.4851$ ($p = 3.43 \times 10^{-12}$) |
-| `is_abandoned_90d` ($\ge 90\text{d}$) | $99.3\%$ ($134/135$) | $77.1\%$ ($37/48$) | $3,958.5$ | $+0.2218$ | $1.08 \times 10^{-7}$ | $+0.3675$ (days inactive) |
-
-### B. Full Commit-History Sample ($N = 3,010$: $764$ Reused vs. $2,246$ Single-Use)
-- **Total Commits:** Reused skills average **$1.41$ commits** vs. **$2.30$ commits** for single-use skills ($U = 671,520.0, r_{rb} = -0.2173, p = 3.10 \times 10^{-27}$; Spearman $\rho = -0.2057, p = 4.15 \times 10^{-30}$).
-- **Active Lifespan:** Reused skills average **$3.61$ days** vs. **$11.63$ days** for single-use skills ($U = 669,994.0, r_{rb} = -0.2191, p = 1.54 \times 10^{-27}$; Spearman $\rho = -0.2063, p = 2.65 \times 10^{-30}$).
-- **Star Popularity Comparison (`max_stars > 1` vs. `<= 1`):** Repository stars show **no significant association** with commit frequency ($\rho = +0.0006, p = 0.973$) or active lifespan ($\rho = +0.0065, p = 0.722$ across $N=3,010$; $p = 0.363$ and $p = 0.166$ in the $180\text{d}$ cohort), proving that repository popularity does not translate into iterative skill maintenance.
+## 1. Methodology & Alignment with `docs/EVALUATION.md`
+We analyzed all $N = 3,010$ representative skills in `agent_skills_sample.db` with fetched Git commit history (`history_fetched = 1`) using the unified snapshot cutoff **`2026-07-23`** (latest commit timestamp `2026-07-23T09:41:24Z`), matching `docs/EVALUATION.md`:
+- **Ecosystem Maturity & Single-Commit Dominance:** 67.4% of skills have only a single commit, and median skill age is **86 days**.
+- **Primary Abandonment Window (90 Days):** Because the ecosystem is young, **90-day inactivity** (`days_since_last_commit >= 90` among skills aged $\ge 90$ days; **$N = 1,428$** eligible in All, **$N = 1,353$** in Strict non-bot) is elevated as the primary window, alongside **180-day** ($N = 149$ eligible) and **365-day** ($N = 1$ eligible) sensitivity checks.
+- **Maintenance Metrics:** `total_commits`, `active_lifespan_days`, `unique_authors` (excluding `Bot`-typed accounts; 36 skills have any bot commit, 33 have a bot last commit), and age-normalized **`update_rate_per_30d`** $= (\text{total\_commits} - 1) / \max(1, \text{skill\_age\_days} / 30.0)$.
+- **Cohorts & Popularity Dimensions:** All analyses are reported on both **All history skills ($N = 3,010$)** and **Strict non-bot skills ($N = 2,872$)**, explicitly comparing **popularity by adoption** (`owner_count >= 2` primary; `repo_count_non_fork > 1` secondary) vs. **popularity by attention** (representative-repo stars `primary_repo_stars >= 2`, top third vs. rest).
+- **Uncertainty & Multiple-Testing Control:** All raw Spearman, age-controlled partial Spearman (controlling for `days_since_first_commit`), and Mann-Whitney rank-biserial estimates include **1,000-resample bootstrap 95% CIs** (`seed=42`), Romano (2006) / Cohen (1988) magnitude labels, and **Benjamini-Hochberg FDR-adjusted $q$-values** across all 323 tests (253/323 pass at $q < 0.05$).
 
 ---
 
-## 3. Kaplan-Meier Survival Analysis & Sensitivity Checks
-- **Kaplan-Meier Log-Rank Test:** Comparing maintenance survival duration $T \ge 1\text{ day}$ between Reused and Single-Use skills confirms a highly significant divergence both in the uncensored $180$-day cohort ($\chi^2 = 44.02, p = 3.26e-11$) and across all $3,010$ skills ($\chi^2 = 292.42, p = 1.48e-65$).
-- **Sensitivity Across Windows ($90\text{d} / 180\text{d} / 365\text{d}$):**
-  - **$90$-Day Window ($N = 1,542$ uncensored skills):** Overall abandonment is $88.0\%$ ($96.5\%$ for Reused vs. $84.4\%$ for Single-Use; $U = 278,265.0, r_{rb} = +0.1210, p = 2.42 \times 10^{-11}$).
-  - **$180$-Day Window ($N = 183$ uncensored skills):** Overall abandonment is $78.1\%$ ($91.1\%$ for Reused vs. $41.7\%$ for Single-Use; $p = 1.27 \times 10^{-12}$).
-  - **$365$-Day Window:** Because the `SKILL.md` agent standard emerged in 2025–2026, only $1$ skill in the sample has a first commit $\ge 365$ days before `2026-07-31` ($100\%$ abandoned).
+## 2. Adoption vs. Representative-Repo Stars (All History Skills, $N = 3,010$)
 
-## 4. Conclusion for RQ3
-AI agent skills follow an **"install-and-forget" (copy-and-freeze)** lifecycle when reused across repositories: $91.1\%$ of reused skills in the $180$-day cohort are never updated after initial check-in (median $1$ commit, $0$ days lifespan). In contrast, bespoke single-repository skills experience significantly more iterative maintenance ($4.52$ vs. $1.55$ commits, $56.8$ vs. $5.8$ days active lifespan, and less than half the abandonment rate: $41.7\%$ vs. $91.1\%$).
+| Popularity Dimension | Metric | Raw Spearman $\rho$ [95% CI] | Age-Controlled Partial $\rho$ [95% CI] | Rank-Biserial $r_{rb}$ [95% CI] | Label | BH $q$-value (MW) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| Adoption (`owner_count >= 2`) | `total_commits` | $-0.195$ [$-0.221, -0.166$] | $-0.211$ [$-0.236, -0.181$] | $-0.219$ [$-0.251, -0.184$] | small | $4.32 \times 10^{-24}$ |
+| Adoption (`owner_count >= 2`) | `active_lifespan_days` | $-0.197$ [$-0.223, -0.168$] | $-0.218$ [$-0.244, -0.188$] | $-0.222$ [$-0.254, -0.187$] | small | $1.26 \times 10^{-24}$ |
+| Adoption (`owner_count >= 2`) | `update_rate_per_30d` | $-0.210$ [$-0.234, -0.183$] | $-0.210$ [$-0.234, -0.183$] | $-0.238$ [$-0.267, -0.205$] | small | $4.30 \times 10^{-28}$ |
+| Reuse (`repo_count_non_fork > 1`) | `total_commits` | $-0.206$ [$-0.232, -0.177$] | $-0.221$ [$-0.247, -0.193$] | $-0.217$ [$-0.248, -0.185$] | small | $1.96 \times 10^{-26}$ |
+| Reuse (`repo_count_non_fork > 1`) | `active_lifespan_days` | $-0.206$ [$-0.233, -0.177$] | $-0.228$ [$-0.254, -0.200$] | $-0.219$ [$-0.250, -0.187$] | small | $1.02 \times 10^{-26}$ |
+| Reuse (`repo_count_non_fork > 1`) | `update_rate_per_30d` | $-0.221$ [$-0.246, -0.195$] | $-0.221$ [$-0.246, -0.195$] | $-0.236$ [$-0.265, -0.206$] | small | $8.93 \times 10^{-31}$ |
+| Rep-Repo Stars (`>= 2`) | `total_commits` | $+0.140$ [$+0.101, +0.177$] | $+0.134$ [$+0.097, +0.171$] | $+0.096$ [$+0.059, +0.131$] | negligible | $1.92 \times 10^{-7}$ |
+| Rep-Repo Stars (`>= 2`) | `active_lifespan_days` | $+0.146$ [$+0.110, +0.182$] | $+0.138$ [$+0.101, +0.174$] | $+0.103$ [$+0.067, +0.138$] | negligible | $2.24 \times 10^{-8}$ |
+| Rep-Repo Stars (`>= 2`) | `update_rate_per_30d` | $+0.127$ [$+0.089, +0.165$] | $+0.131$ [$+0.093, +0.167$] | $+0.084$ [$+0.047, +0.120$] | negligible | $5.06 \times 10^{-6}$ |
+
+**Key Findings:**
+- **Age Does Not Confound the Result:** Age-controlled partial Spearman correlations are nearly identical to raw Spearman correlations across both adoption and representative-repo stars.
+- **Popularity by Representative-Repo Stars Shows Negligible Association:** Top-third starred repos ($\ge 2$ stars) have only negligible rank-biserial differences in commits, active lifespan, and 30-day update rate ($|r_{rb}| < 0.147$).
+- **Popularity by Adoption Shows a Consistent Negative (Small) Association:** Skills held by $2+$ owners (or $2+$ non-fork repos) exhibit lower commit counts, shorter active lifespans, and lower update rates than single-owner skills.
+
+---
+
+## 3. 90-Day Inactivity (Primary) & Sensitivity Windows (180d / 365d)
+
+| Cohort & Window | Popularity Split | Popular / Adopted Inactive % | Others Inactive % | $\chi^2$ | $p$-value | BH $q$-value |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| All 90d ($N=1,428$) | Adoption (`owner_count >= 2`) | **97.3%** ($n=374$) | **82.4%** ($n=1,054$) | 50.57 | $1.15 \times 10^{-12}$ | $2.77 \times 10^{-12}$ |
+| Strict Non-Bot 90d ($N=1,353$) | Adoption (`owner_count >= 2`) | **97.5%** ($n=362$) | **82.1%** ($n=991$) | 51.57 | $6.92 \times 10^{-13}$ | $1.72 \times 10^{-12}$ |
+| All 90d ($N=1,428$) | Reuse (`repo_count_non_fork > 1`) | **96.8%** ($n=436$) | **81.8%** ($n=992$) | 56.80 | $4.83 \times 10^{-14}$ | $1.36 \times 10^{-13}$ |
+| All 90d ($N=1,428$) | Rep Stars (`>= 2`) | **82.4%** ($n=607$) | **89.3%** ($n=821$) | 13.55 | $2.32 \times 10^{-4}$ | $3.32 \times 10^{-4}$ |
+| Strict Non-Bot 90d ($N=1,353$) | Rep Stars (`>= 2`) | **82.2%** ($n=562$) | **89.1%** ($n=791$) | 12.70 | $3.66 \times 10^{-4}$ | $5.14 \times 10^{-4}$ |
+| All 180d Sensitivity ($N=149$) | Adoption (`owner_count >= 2`) | **90.1%** ($n=111$) | **42.1%** ($n=38$) | 35.07 | $3.18 \times 10^{-9}$ | $6.75 \times 10^{-9}$ |
+
+- **Overall 90-Day Inactivity:** 86.3% of 1,428 eligible skills (Strict non-bot: 86.3% of 1,353).
+- **180-Day Sensitivity:** 77.9% of 149 eligible skills.
+- **365-Day Sensitivity:** Only 1 skill(s) in the sample have age $\ge 365$ days before `2026-07-23` (100.0% inactive), confirming why 90 days is the most informative primary window.
+
+---
+
+## 4. Kaplan-Meier Survival Analysis (90-Day Event, $T \ge 1$ Day)
+- **By Adoption (`owner_count >= 2` vs. 1 owner):**
+  - **All history ($N = 3,010$):** 30-day survival $S(30\text{d}) = 45.0\%$ (2+ owners) vs. $64.4\%$ (1 owner); log-rank $\chi^2 = 82.17$, $p = $ $1.25 \times 10^{-19}$.
+  - **Strict non-bot ($N = 2,872$):** 30-day survival $S(30\text{d}) = 44.4\%$ vs. $65.0\%$; log-rank $\chi^2 = 90.52$, $p = $ $1.83 \times 10^{-21}$.
+  - **By Reuse (`repo_count_non_fork > 1`):** All history log-rank $\chi^2 = 92.46$, $p = $ $6.85 \times 10^{-22}$.
+  - **180-Day Sensitivity (Uncensored 180d, $N = 149$):** Log-rank $\chi^2 = 34.20$, $p = $ $4.96 \times 10^{-9}$.
+- **By Representative-Repo Stars (`primary_repo_stars >= 2` vs. rest):**
+  - **All history ($N = 3,010$):** 30-day survival $S(30\text{d}) = 59.4\%$ vs. $60.6\%$; log-rank $\chi^2 = 1.66$, $p = $ $0.1971$ (no meaningful survival advantage).
+  - **Strict non-bot ($N = 2,872$):** 30-day survival $S(30\text{d}) = 60.1\%$ vs. $60.7\%$; log-rank $\chi^2 = 0.85$, $p = $ $0.3575$.
+
+---
+
+## 5. Methodological Caveat: Representative-Copy Commit History
+> **Important Caveat (Representative-Copy Sampling):** In `agent_skills_sample.db`, Git commit history (`history_fetched = 1`) is recorded **only for the single representative copy (`dedup_primary = 1`)** of each distinct `file_sha`, not across every repository holding that hash. For a widely copied skill (`owner_count >= 2` or `repo_count_non_fork > 1`), the selected representative is frequently a **vendored downstream copy** that was checked in once and never modified locally, rather than the upstream author's canonical repository. Consequently, the strong negative association between adoption and maintenance ("copy-and-freeze" / 97.3% vs. 82.4% 90-day inactivity) reflects both genuine vendoring behavior in downstream repositories **and** this measurement boundary on where commit history was sampled.
+
+---
+
+## 6. Conclusion for RQ3
+1. **Most Skills Are Static After Creation:** 67.4% of skills have only 1 commit and 86.3% of skills aged $\ge 90$ days have had no updates in the 90 days prior to `2026-07-23`.
+2. **Repository Stars Do Not Drive Ongoing Maintenance:** Representative-repo stars exhibit negligible effect sizes on commits, lifespan, and update rate, and no statistically significant difference in Kaplan-Meier survival.
+3. **Widely Adopted Skills Show Higher Observed Inactivity — With the Representative-Copy Caveat:** Both All and Strict non-bot cohorts confirm significantly lower update rates and faster drop-off in Kaplan-Meier survival among adopted skills, consistent with "copy-and-freeze" vendoring, while recognizing that upstream maintenance outside the sampled representative repository is unobserved.
