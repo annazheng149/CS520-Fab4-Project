@@ -66,14 +66,14 @@
   },
   "manual_validation": {
     "sample_pairs": 50,
-    "rater1_labeled": 0,
-    "rater2_labeled": 0,
-    "paired_binary_labels": 0,
+    "rater1_labeled": 50,
+    "rater2_labeled": 50,
+    "paired_binary_labels": 48,
     "status": "pending",
-    "agreement": null,
-    "cohens_kappa": null,
-    "rater1_yes_fraction": null,
-    "rater2_yes_fraction": null
+    "agreement": 1.0,
+    "cohens_kappa": 1.0,
+    "rater1_yes_fraction": 0.3333333333333333,
+    "rater2_yes_fraction": 0.3333333333333333
   },
   "script_sha256": "fc55acfcd7808b49d9e12dd74cbe731a14ee9c7f15eec3a6683650a4f210d54a"
 }

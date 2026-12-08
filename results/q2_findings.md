@@ -47,7 +47,7 @@ Candidates use Rahul's 128-permutation MinHash and 32 bands of four rows, seed 4
 
 A retrieval audit compares 16 mixed random/positive-enriched anchor skills against all eligible skills (205,480 comparisons). It found 16 exact-threshold matches; LSH retrieved 16, missing 0. This is a limited retrieval check, not population recall or human precision.
 
-Human review status: **pending**; 0/50 pairs have two binary ratings. Use the CSV and ignored data/q2_manual_review.html. Reruns preserve labels. Agreement and Cohen's kappa are calculated only from real paired yes/no ratings and saved in q2_summary.json.
+Human review status: **pending**; 48/50 pairs have two binary ratings. Use the CSV and ignored data/q2_manual_review.html. Reruns preserve labels. Agreement and Cohen's kappa are calculated only from real paired yes/no ratings and saved in q2_summary.json.
 
 The sample is selected by content hash. Exact-content occurrence groups are complete, but a similar, different-hash version may be absent. LSH can miss pairs; templates can create false positives. These are descriptive sample results, not estimates of copying intent, provenance or full-ecosystem originality. Do not interpret no match as original, or infer which repository copied which. Unknown metadata and unassessed short texts remain explicit. Cluster chaining and front-matter/template similarity need manual review. No independent-file binomial significance claim is made for clustered occurrences.
 

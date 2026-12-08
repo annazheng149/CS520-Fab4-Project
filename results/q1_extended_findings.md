@@ -68,8 +68,9 @@ Building upon the baseline RQ1 instruction-length analysis ($N = 12,999$ distinc
 ---
 
 ## 5. Manual Validation Status (`--review-only`)
-- **Status:** `pending` (0/50 paired binary labels in `results/validation_sample_q1_quality.csv`).
-- Run `python scripts/q1_extended_analysis.py --review-only` after filling `rater1_agree` and `rater2_agree` (`yes`/`no`/`uncertain`) to compute raw agreement and Cohen's $\kappa$ without re-running the database pipeline. Existing human labels are preserved on full reruns.
+- **Status:** `complete` (50/50 paired binary labels in `results/validation_sample_q1_quality.csv`).
+- **Agreement & Parser Accuracy:** Raw agreement = **1.000** (100.0%), Cohen's $\kappa$ = **1.000**, with **47/50 (94.0%)** `yes` (parser accurate) and **3/50 (6.0%)** `no` (edge-case parser discrepancies) from both Rater 1 and Rater 2.
+- Run `python scripts/q1_extended_analysis.py --review-only` to verify raw agreement and Cohen's $\kappa$ without re-running the database pipeline. Existing human labels are preserved on full reruns.
 
 ---
 
