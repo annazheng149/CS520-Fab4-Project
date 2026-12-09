@@ -219,7 +219,7 @@ The three answers describe one ecosystem pattern: **copy and freeze**.
   - found that max-stars inflates the popularity-adoption correlation, which led the team to switch to representative-repo stars;
   - chose the 90-day inactivity window for RQ3 from the age distribution;
   - produced the `eval_*` figures.
-- Prepared the evaluation slides and speaker notes for the mid-project presentation.
+- Prepared the evaluation slides for the mid-project presentation.
 - Wrote Section 4 (Results) and Section 5 (Discussion and Threats to Validity) of the final report.
 - Wrote `scripts/results_synthesis.py` and its tests:
   - the human-precision analysis of RQ2 by similarity band and owner relation;
