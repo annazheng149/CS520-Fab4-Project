@@ -1,0 +1,3 @@
+owner_relation,labelled_pairs,true_modified_copies,precision,ci_95_low,ci_95_high
+different owners,23,16,0.6956521739130435,0.4913424357121644,0.8439597563110678
+same owner,25,0,0.0,0.0,0.13319225276039096

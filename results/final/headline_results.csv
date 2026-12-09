@@ -1,0 +1,59 @@
+rq,claim,value,ci_95_low,ci_95_high,test,n,source,note
+RQ1,Spearman length vs owner_count (all),0.0653559206003257,0.0487071167938168,0.082379965155274,"Spearman, 1,000-resample bootstrap CI",12999,results/q1_extended_statistics.csv,negligible
+RQ1,"Rank-biserial length, 2+ owners vs 1 (all)",0.0945185975815543,0.0695308885494223,0.1191762061860791,Mann-Whitney U,12999,results/q1_extended_statistics.csv,negligible
+RQ1,IRR per doubling of length (all),1.0570155127420684,1.0425351094429267,1.0716970431570327,"Negative binomial GLM, alpha = 1.0",12999,results/q1_extended_statistics.csv,q = 8.9e-15
+RQ1,IRR valid YAML front matter (all),2.063679061376729,1.771383720712805,2.404205942827006,"Negative binomial GLM, alpha = 1.0",12999,results/q1_extended_statistics.csv,q = 4e-20
+RQ1,IRR representative-repo stars (log) (all),0.9402477680742264,0.9284238952053964,0.9522222229889732,"Negative binomial GLM, alpha = 1.0",12999,results/q1_extended_statistics.csv,q = 4.2e-21
+RQ1,Spearman length vs owner_count (strict),0.0663424938901912,0.0496185500272464,0.0838995281288221,"Spearman, 1,000-resample bootstrap CI",12611,results/q1_extended_statistics.csv,negligible
+RQ1,"Rank-biserial length, 2+ owners vs 1 (strict)",0.0952946932987823,0.0703857896005159,0.1225567584424598,Mann-Whitney U,12611,results/q1_extended_statistics.csv,negligible
+RQ1,IRR per doubling of length (strict),1.0772473703955543,1.0607708820106916,1.093979780840591,"Negative binomial GLM, alpha = 1.0",12611,results/q1_extended_statistics.csv,q = 8.9e-21
+RQ1,IRR valid YAML front matter (strict),2.2130574420175333,1.8905816361940628,2.590537825982808,"Negative binomial GLM, alpha = 1.0",12611,results/q1_extended_statistics.csv,q = 1.5e-22
+RQ1,IRR representative-repo stars (log) (strict),0.9377703591758212,0.9258214936243506,0.9498734395397044,"Negative binomial GLM, alpha = 1.0",12611,results/q1_extended_statistics.csv,q = 2.8e-22
+RQ1,"IRR per doubling of length, max_stars controls (all)",1.031636538118133,1.017173846172974,1.0463048679285276,Negative binomial GLM sensitivity,12999,results/q1_extended_statistics.csv,
+RQ1,"IRR valid YAML front matter, max_stars controls (all)",1.5245802991068036,1.3053800235557524,1.7805888296752528,Negative binomial GLM sensitivity,12999,results/q1_extended_statistics.csv,
+RQ1,Spearman max_stars vs owner_count (all),0.4919508757032507,0.4797095854802073,0.5048235730021224,Spearman,12999,results/q1_extended_statistics.csv,medium
+RQ1,Spearman primary_repo_stars vs owner_count (all),0.0222827805273051,0.0035852986899868,0.0394669760453703,Spearman,12999,results/q1_extended_statistics.csv,negligible
+RQ1,Chi-square adoption across length quartiles (all),65.33601463724308,,,Chi-square,12999,results/q1_extended_statistics.csv,"Cramer's V = 0.071, p = 4.3e-14"
+RQ1,Split-half 0 Spearman length vs owner_count (all),0.0585295570133063,,,Spearman,6470,results/q1_extended_statistics.csv,
+RQ1,Split-half 1 Spearman length vs owner_count (all),0.0722989030039173,,,Spearman,6529,results/q1_extended_statistics.csv,
+RQ1,Chi-square adoption across length quartiles (strict),67.45806984636847,,,Chi-square,12611,results/q1_extended_statistics.csv,"Cramer's V = 0.073, p = 1.5e-14"
+RQ1,Split-half 0 Spearman length vs owner_count (strict),0.0578724286885258,,,Spearman,6273,results/q1_extended_statistics.csv,
+RQ1,Split-half 1 Spearman length vs owner_count (strict),0.0748531476683387,,,Spearman,6338,results/q1_extended_statistics.csv,
+RQ1,"Share adopted by 2+ owners, length Q1 (all)",0.16738461538461538,,,,3250,results/q1_extended_features.csv,
+RQ1,"Share adopted by 2+ owners, length Q2 (all)",0.15476923076923077,,,,3250,results/q1_extended_features.csv,
+RQ1,"Share adopted by 2+ owners, length Q3 (all)",0.18621114188981225,,,,3249,results/q1_extended_features.csv,
+RQ1,"Share adopted by 2+ owners, length Q4 (all)",0.22738461538461538,,,,3250,results/q1_extended_features.csv,
+RQ2,Redundant file occurrences beyond one per hash,0.5635533472100988,,,,29786,results/q2_summary.json,"16,786 of 29,786"
+RQ2,Usable skills in 2+ repositories,0.21955535041157012,,,,12999,results/q2_summary.json,"2,854 of 12,999"
+RQ2,Usable skills in 2+ owners,0.18393722594045697,,,,12999,results/q2_summary.json,"2,391 of 12,999"
+RQ2,"Skills with a cross-repo near-duplicate, J >= 0.75 (eligible)",0.0594506264,,,"MinHash/LSH candidates, exact Jaccard",12851,results/q2_threshold_sensitivity.csv,"764 skills, 1456 cross-repo pairs"
+RQ2,"Skills with a cross-repo near-duplicate, J >= 0.80 (eligible)",0.0428760408,,,"MinHash/LSH candidates, exact Jaccard",12851,results/q2_threshold_sensitivity.csv,"551 skills, 478 cross-repo pairs"
+RQ2,"Skills with a cross-repo near-duplicate, J >= 0.85 (eligible)",0.022021632599999997,,,"MinHash/LSH candidates, exact Jaccard",12851,results/q2_threshold_sensitivity.csv,"283 skills, 194 cross-repo pairs"
+RQ2,"Skills with a cross-repo near-duplicate, J >= 0.90 (eligible)",0.015173916400000001,,,"MinHash/LSH candidates, exact Jaccard",12851,results/q2_threshold_sensitivity.csv,"195 skills, 136 cross-repo pairs"
+RQ2,"Skills with a cross-repo near-duplicate, J >= 0.95 (eligible)",0.0084818302,,,"MinHash/LSH candidates, exact Jaccard",12851,results/q2_threshold_sensitivity.csv,"109 skills, 74 cross-repo pairs"
+RQ2,"Skills with a cross-repo near-duplicate, J >= 0.75 (strict)",0.060344144,,,"MinHash/LSH candidates, exact Jaccard",12611,results/q2_threshold_sensitivity.csv,"761 skills, 1426 cross-repo pairs"
+RQ2,"Skills with a cross-repo near-duplicate, J >= 0.80 (strict)",0.0436127191,,,"MinHash/LSH candidates, exact Jaccard",12611,results/q2_threshold_sensitivity.csv,"550 skills, 467 cross-repo pairs"
+RQ2,"Skills with a cross-repo near-duplicate, J >= 0.85 (strict)",0.022440726400000003,,,"MinHash/LSH candidates, exact Jaccard",12611,results/q2_threshold_sensitivity.csv,"283 skills, 194 cross-repo pairs"
+RQ2,"Skills with a cross-repo near-duplicate, J >= 0.90 (strict)",0.0154626913,,,"MinHash/LSH candidates, exact Jaccard",12611,results/q2_threshold_sensitivity.csv,"195 skills, 136 cross-repo pairs"
+RQ2,"Skills with a cross-repo near-duplicate, J >= 0.95 (strict)",0.008643248,,,"MinHash/LSH candidates, exact Jaccard",12611,results/q2_threshold_sensitivity.csv,"109 skills, 74 cross-repo pairs"
+RQ2,Retrieval audit: exact-threshold matches found by LSH,1.0,,,Brute-force check of 16 anchors,16,results/q2_summary.json,"0 missed in 205,480 comparisons"
+RQ2,"Human precision, Jaccard 0.80-0.85",0.11764705882352941,0.046714466323908174,0.2662084291289653,"Two-rater consensus, Wilson CI",34,results/validation_sample_q2_duplicates.csv,4 of 34 are modified copies
+RQ2,"Human precision, Jaccard 0.85-0.90",0.6,0.23072427940911855,0.8823792268590028,"Two-rater consensus, Wilson CI",5,results/validation_sample_q2_duplicates.csv,3 of 5 are modified copies
+RQ2,"Human precision, Jaccard 0.90-0.95",1.0,0.5101091596030786,0.9999999999999999,"Two-rater consensus, Wilson CI",4,results/validation_sample_q2_duplicates.csv,4 of 4 are modified copies
+RQ2,"Human precision, Jaccard 0.95-1.00",1.0,0.5655175313406071,1.0,"Two-rater consensus, Wilson CI",5,results/validation_sample_q2_duplicates.csv,5 of 5 are modified copies
+RQ2,"Human precision, Jaccard all >= 0.80",0.3333333333333333,0.21676780617841943,0.4745989040710741,"Two-rater consensus, Wilson CI",48,results/validation_sample_q2_duplicates.csv,16 of 48 are modified copies
+RQ2,"Human precision, pairs across different owners",0.6956521739130435,0.4913424357121644,0.8439597563110678,"Two-rater consensus, Wilson CI",23,results/validation_sample_q2_duplicates.csv,16 of 23 are modified copies
+RQ2,"Human precision, pairs across same owner",0.0,0.0,0.13319225276039096,"Two-rater consensus, Wilson CI",25,results/validation_sample_q2_duplicates.csv,0 of 25 are modified copies
+RQ1,RQ1 parser audit (50 skills): Cohen's kappa,1.0,,,Cohen's kappa,50,results/validation_sample_q1_quality.csv,consensus yes 47 of 50
+RQ2,RQ2 near-duplicate review (50 pairs): Cohen's kappa,1.0,,,Cohen's kappa,48,results/validation_sample_q2_duplicates.csv,consensus yes 16 of 48
+RQ3,Skills with a single commit,0.6737541528239203,,,,3010,results/q3_maintenance_metrics.csv,
+RQ3,Median skill age (days),86.00566550925926,,,,3010,results/q3_maintenance_metrics.csv,snapshot 2026-07-23
+RQ3,Inactive >= 90 days among skills aged >= 90 days,0.8634453781512605,,,,1428,results/q3_maintenance_metrics.csv,
+RQ3,90-day inactive: adopted (2+ owners) vs others,0.9732620320855616,,,Chi-square,1428,results/q3_statistics.csv,"others 0.824; chi2 = 50.57, p = 1.1e-12"
+RQ3,Kaplan-Meier log-rank: adopted (2+ owners) vs others,82.16823186477635,,,Log-rank,3010,results/q3_statistics.csv,p = 1.2e-19
+RQ3,Rank-biserial update rate: adopted (2+ owners) vs others,-0.2377859347050775,-0.2674988673949441,-0.2049583243845281,Mann-Whitney U,3010,results/q3_statistics.csv,small
+RQ3,"Age-controlled partial Spearman, adopted vs update rate",-0.2099784322259159,-0.2340336878928191,-0.1830143101616799,Partial Spearman (age),3010,results/q3_statistics.csv,small
+RQ3,90-day inactive: starred (>= 2 stars) vs others,0.8237232289950577,,,Chi-square,1428,results/q3_statistics.csv,"others 0.893; chi2 = 13.55, p = 0.00023"
+RQ3,Kaplan-Meier log-rank: starred (>= 2 stars) vs others,1.663743125702388,,,Log-rank,3010,results/q3_statistics.csv,p = 0.2
+RQ3,Rank-biserial update rate: starred (>= 2 stars) vs others,0.0839820511711793,0.046649783219415,0.1201434516327175,Mann-Whitney U,3010,results/q3_statistics.csv,negligible
+RQ3,"Age-controlled partial Spearman, starred vs update rate",0.1305089631270912,0.0929830506607189,0.1668834012213969,Partial Spearman (age),3010,results/q3_statistics.csv,small

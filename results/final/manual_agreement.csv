@@ -1,0 +1,3 @@
+audit,paired_labels,raw_agreement,cohens_kappa,consensus_yes,consensus_labelled,source
+RQ1 parser audit (50 skills),50,1.0,1.0,47,50,results/validation_sample_q1_quality.csv
+RQ2 near-duplicate review (50 pairs),48,1.0,1.0,16,48,results/validation_sample_q2_duplicates.csv
