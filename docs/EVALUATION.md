@@ -4,6 +4,8 @@ This guide lists the metrics and statistical tests each RQ owner can choose from
 
 All numbers below come from `scripts/eval_sanity_checks.py` on `data/agent_skills_sample.db` (outputs in `results/eval/`, figures in `figures/eval_*.png`).
 
+> **Note:** The "Sanity check evidence" numbers in this guide are exploratory trial runs used to choose metrics and tests. Some differ from the final results (for example, these trials estimate the negative binomial dispersion, while the final RQ1 model fixes it at 1.0). For reported results, see `results/q1_extended_findings.md`, `results/q2_findings.md`, `results/q3_findings.md` and `results/RESULTS_AND_DISCUSSION.md`.
+
 ## How to read a result (applies to every RQ)
 
 | Rule | Why |
