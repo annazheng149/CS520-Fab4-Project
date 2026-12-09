@@ -17,6 +17,9 @@ needed) and produces:
     results/final/manual_agreement.csv       agreement and Cohen's kappa for
                                              both manual audits
     figures/final_rq2_precision_by_band.png
+    figures/report_rq1.png, report_rq2.png, report_rq3.png
+                                             compact two-panel figures used as
+                                             Figures 1 to 3 of the report
 
 Run after the RQ scripts:
     python scripts/results_synthesis.py
@@ -100,6 +103,128 @@ def precision_at_or_above(labelled, threshold):
     n, yes = len(part), int(part["is_copy"].sum())
     ci_low, ci_high = wilson_interval(yes, n)
     return n, yes, (yes / n if n else float("nan")), ci_low, ci_high
+
+BLUE, ORANGE, INK, MUTED, GRID = "#3f6fb0", "#d9823b", "#1f1f1f", "#5c5c5c", "#e3e3e3"
+
+
+def kaplan_meier(durations, events):
+    """Kaplan-Meier survival curve as an array of (time, survival) steps."""
+    d = pd.Series(durations, dtype=float).to_numpy()
+    e = pd.Series(events, dtype=int).to_numpy()
+    steps, survival = [(0.0, 1.0)], 1.0
+    for t in sorted(set(d[e == 1])):
+        at_risk = (d >= t).sum()
+        survival *= 1 - ((d == t) & (e == 1)).sum() / at_risk
+        steps.append((t, survival))
+    return pd.DataFrame(steps, columns=["days", "survival"])
+
+
+def _style(ax):
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.tick_params(labelsize=8, colors=MUTED)
+    ax.grid(axis="y", color=GRID, linewidth=0.6)
+    ax.set_axisbelow(True)
+
+
+def report_figures(figures, q1, adoption, bands, high, summary, metrics, q3):
+    """Compact two-panel figures, one per RQ, sized for a 6.5-inch report column."""
+    plt.rcParams.update({"font.size": 8})
+
+    # RQ1: adoption by length quartile, and model effects (All vs Strict)
+    fig, (a, b) = plt.subplots(1, 2, figsize=(6.5, 2.5), dpi=300, gridspec_kw={"width_ratios": [1, 1.25]})
+    share = adoption.groupby("quartile", observed=True)["owner_count"].apply(lambda v: (v > 1).mean() * 100)
+    a.bar(range(4), share.values, color=BLUE, width=0.6)
+    for i, v in enumerate(share.values):
+        a.text(i, v + 0.6, f"{v:.1f}%", ha="center", fontsize=8, color=INK)
+    a.set_xticks(range(4), ["Q1\nshortest", "Q2", "Q3", "Q4\nlongest"])
+    a.set_ylim(0, 28)
+    a.set_ylabel("Adopted by 2+ owners (%)", fontsize=8, color=MUTED)
+    a.set_title("A. Adoption by length quartile", loc="left", fontsize=9)
+    a.text(0.02, 0.97, "chi2 = 65.3, Cramer's V = 0.07", transform=a.transAxes, fontsize=7, color=MUTED, va="top")
+    _style(a)
+    terms = [("log2_body_chars", "Length doubled"), ("front_matter_valid", "Valid YAML front matter"),
+             ("log1p_primary_repo_stars", "Repo stars (log)")]
+    for offset, cohort, color, marker in [(0.15, "all", BLUE, "o"), (-0.15, "strict", ORANGE, "s")]:
+        sel = q1[(q1["cohort"] == cohort) & (q1["analysis_type"] == "nb_glm_primary_alpha_1.0")
+                 & (q1["outcome"] == "owner_count")].set_index("predictor")
+        for i, (term, _) in enumerate(terms):
+            r = sel.loc[term]
+            b.errorbar(r.irr_or_effect, i + offset, xerr=[[r.irr_or_effect - r.ci_95_low], [r.ci_95_high - r.irr_or_effect]],
+                       fmt=marker, color=color, ms=4, capsize=2, lw=1, label=f"{cohort.title()}" if i == 0 else None)
+            b.text(r.ci_95_high + 0.04, i + offset, f"{r.irr_or_effect:.2f}x", va="center", fontsize=7, color=color)
+    b.axvline(1, color=MUTED, lw=0.8, ls="--")
+    b.set_yticks(range(3), [t[1] for t in terms])
+    b.set_xlim(0.8, 2.9)
+    b.set_xlabel("IRR on # adopting owners (95% CI)", fontsize=8, color=MUTED)
+    b.set_title("B. Negative binomial model", loc="left", fontsize=9)
+    b.legend(fontsize=7, frameon=False, loc="lower right")
+    _style(b)
+    b.grid(axis="x", color=GRID, linewidth=0.6)
+    b.grid(axis="y", visible=False)
+    fig.tight_layout()
+    fig.savefig(figures / "report_rq1.png")
+    plt.close(fig)
+
+    # RQ2: raw vs verified reuse, and human precision by band
+    fig, (a, b) = plt.subplots(1, 2, figsize=(6.5, 2.5), dpi=300, gridspec_kw={"width_ratios": [1.2, 1]})
+    exact = summary["reuse"]["multi_repo_all"] / summary["data_quality"]["usable_representatives"] * 100
+    rows = [("Exact copy in\n2+ repos", exact, BLUE)]
+    for t in [0.80, 0.85, 0.90]:
+        r = high[abs(high["jaccard_threshold"] - t) < 1e-9].iloc[0]
+        rows.append((f"Near-dup\nJ >= {t:.2f}", r.share_of_assessed * 100, ORANGE))
+    a.bar(range(len(rows)), [r[1] for r in rows], color=[r[2] for r in rows], width=0.6)
+    for i, (_, v, _) in enumerate(rows):
+        label = f"{v:.1f}%"
+        if i > 0:
+            r = high.iloc[[1, 2, 3][i - 1]]
+            label += f"\nprec. {int(r.true_copies_at_or_above)}/{int(r.labelled_pairs_at_or_above)}"
+        a.text(i, v + 0.5, label, ha="center", fontsize=7, color=INK)
+    a.set_xticks(range(len(rows)), [r[0] for r in rows], fontsize=7)
+    a.set_ylim(0, 27)
+    a.set_ylabel("Share of skills (%)", fontsize=8, color=MUTED)
+    a.set_title("A. Exact vs near-duplicate reuse", loc="left", fontsize=9)
+    _style(a)
+    plot = bands[bands["band"] != "all >= 0.80"]
+    err = [(plot["precision"] - plot["ci_95_low"]).clip(lower=0) * 100,
+           (plot["ci_95_high"] - plot["precision"]).clip(lower=0) * 100]
+    b.bar(range(len(plot)), plot["precision"] * 100, color=ORANGE, width=0.6)
+    b.errorbar(range(len(plot)), plot["precision"] * 100, yerr=err, fmt="none", ecolor=MUTED, capsize=3, lw=0.8)
+    for i, r in enumerate(plot.itertuples()):
+        b.text(i, r.ci_95_high * 100 + 3, f"{r.true_modified_copies}/{r.labelled_pairs}", ha="center", fontsize=7, color=INK)
+    b.set_xticks(range(len(plot)), [x.replace("-", "-\n") for x in plot["band"]], fontsize=7)
+    b.set_ylim(0, 118)
+    b.set_ylabel("Confirmed modified copies (%)", fontsize=8, color=MUTED)
+    b.set_xlabel("Jaccard band", fontsize=8, color=MUTED)
+    b.set_title("B. Human precision by band", loc="left", fontsize=9)
+    _style(b)
+    fig.tight_layout()
+    fig.savefig(figures / "report_rq2.png")
+    plt.close(fig)
+
+    # RQ3: survival by adoption and by stars
+    fig, axes = plt.subplots(1, 2, figsize=(6.5, 2.5), dpi=300, sharey=True)
+    for ax, flag, names, key, title in [
+        (axes[0], "is_adopted_2plus_owners", ("2+ owners", "1 owner"), "adopted_2plus_owners_vs_single_owner", "A. By adoption"),
+        (axes[1], "is_popular_stars", (">= 2 stars", "< 2 stars"), "popular_stars_ge_2_vs_rest", "B. By repository stars"),
+    ]:
+        for value, name, color in [(1, names[0], ORANGE), (0, names[1], BLUE)]:
+            part = metrics[metrics[flag] == value]
+            curve = kaplan_meier(part["duration_days"], part["event"])
+            ax.step(curve["days"], curve["survival"] * 100, where="post", color=color, lw=1.3,
+                    label=f"{name} (n={len(part):,})")
+        km = q3[(q3["cohort"] == "all_history_skills") & (q3["analysis_type"] == "kaplan_meier_logrank_90d")
+                & (q3["comparison_or_predictor"] == key)].iloc[0]
+        ax.text(0.97, 0.04, f"log-rank p = {km.p_value:.1g}", transform=ax.transAxes, ha="right", fontsize=7, color=MUTED)
+        ax.set_xlim(0, 150)
+        ax.set_ylim(0, 102)
+        ax.set_xlabel("Maintenance duration (days)", fontsize=8, color=MUTED)
+        ax.set_title(title, loc="left", fontsize=9)
+        ax.legend(fontsize=7, frameon=False, loc="upper right")
+        _style(ax)
+    axes[0].set_ylabel("Not yet inactive 90+ days (%)", fontsize=8, color=MUTED)
+    fig.tight_layout()
+    fig.savefig(figures / "report_rq3.png")
+    plt.close(fig)
 
 
 def main(project_folder=None):
@@ -303,6 +428,8 @@ def main(project_folder=None):
     fig.tight_layout()
     fig.savefig(figures / "final_rq2_precision_by_band.png")
     plt.close(fig)
+
+    report_figures(figures, q1, adoption, bands, high, summary, metrics, q3)
 
     print(f"Wrote {len(rows)} headline results to {out / 'headline_results.csv'}")
     print(bands.to_string(index=False))
