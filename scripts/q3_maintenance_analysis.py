@@ -515,6 +515,7 @@ def load_and_engineer_maintenance(database_path, snapshot_cutoff=SNAPSHOT_CUTOFF
     df["is_adopted_2plus_owners"] = (df["owner_count"] >= 2).astype(int)
     df["is_reused"] = (df["repo_count_non_fork"] > 1).astype(int)
     df["is_popular_stars"] = (df["primary_repo_stars"] >= stars_top_third_cutoff).astype(int)
+    df["is_stars_ge_100"] = (df["primary_repo_stars"] >= 100.0).astype(int)
 
     return df, stars_top_third_cutoff
 
@@ -767,9 +768,196 @@ def analyze_q3(df, stars_top_third_cutoff, n_boot=DEFAULT_N_BOOT, seed=DEFAULT_S
             )
 
     stats_df = pd.DataFrame(stat_rows)
+    stats_df["fdr_family"] = "primary"
     stats_df["q_value"] = benjamini_hochberg(stats_df["p_value"].to_numpy(dtype=float))
     stats_df["significant_q_0_05"] = (stats_df["q_value"] < 0.05).astype(int)
+
+    exp_df, exp_km = analyze_q3_exploratory_stars_100(df, n_boot=n_boot, seed=seed + 1000)
+    if len(exp_df) > 0:
+        stats_df = pd.concat([stats_df, exp_df], ignore_index=True)
+        km_summary.update(exp_km)
+
     return stats_df, km_summary
+
+
+def analyze_q3_exploratory_stars_100(df, n_boot=DEFAULT_N_BOOT, seed=DEFAULT_SEED + 1000):
+    """
+    Exploratory sensitivity check (chosen after seeing primary results):
+    Compare skills with primary_repo_stars >= 100 vs < 100 on All and Strict
+    non-bot cohorts, with Benjamini-Hochberg FDR applied as a separate family
+    so primary estimates, raw p-values, and primary q-values remain unchanged.
+    """
+    exp_rows = []
+    exp_km = {}
+    grp_col = "is_stars_ge_100"
+    grp_desc = "exploratory_stars_ge_100_vs_rest"
+    mw_metrics = [
+        "total_commits",
+        "active_lifespan_days",
+        "update_rate_per_30d",
+        "unique_authors",
+        "is_abandoned_90d",
+        "is_abandoned_180d",
+    ]
+
+    strict_nb = df[df["is_strict_non_bot"] == 1].copy()
+    cohorts = [
+        ("all_history_skills", df),
+        ("strict_non_bot_skills", strict_nb),
+        ("uncensored_90d_all", df[df["eligible_90d"] == 1]),
+        ("uncensored_90d_strict_non_bot", strict_nb[strict_nb["eligible_90d"] == 1]),
+        ("uncensored_180d_all", df[df["eligible_180d"] == 1]),
+        ("uncensored_180d_strict_non_bot", strict_nb[strict_nb["eligible_180d"] == 1]),
+    ]
+
+    # 1. Mann-Whitney U + rank-biserial with bootstrap 95% CIs
+    for idx_c, (cohort_name, c_df) in enumerate(cohorts):
+        if len(c_df) < 4:
+            continue
+        g1 = c_df[c_df[grp_col] == 1]
+        g0 = c_df[c_df[grp_col] == 0]
+        if len(g1) == 0 or len(g0) == 0:
+            continue
+        mw_cis, _, _ = bootstrap_q3_cohort_ci(
+            c_df,
+            [grp_col],
+            mw_metrics,
+            [],
+            [],
+            control_col="days_since_first_commit",
+            n_boot=n_boot,
+            seed=seed + idx_c,
+        )
+        for metric in mw_metrics:
+            u_stat, p_val = mannwhitneyu(
+                g1[metric], g0[metric], alternative="two-sided", method="asymptotic"
+            )
+            rb_eff = float((2.0 * u_stat / (len(g1) * len(g0))) - 1.0)
+            ci_l, ci_h = mw_cis[(grp_col, metric)]
+            exp_rows.append(
+                {
+                    "cohort": cohort_name,
+                    "n_total": int(len(c_df)),
+                    "analysis_type": "mann_whitney_u",
+                    "comparison_or_predictor": grp_desc,
+                    "outcome": metric,
+                    "group1_n": int(len(g1)),
+                    "group0_n": int(len(g0)),
+                    "group1_mean": float(g1[metric].mean()),
+                    "group0_mean": float(g0[metric].mean()),
+                    "group1_median": float(g1[metric].median()),
+                    "group0_median": float(g0[metric].median()),
+                    "stat_value": float(u_stat),
+                    "effect_size": rb_eff,
+                    "ci_95_low": float(ci_l),
+                    "ci_95_high": float(ci_h),
+                    "effect_size_label": effect_size_label(rb_eff, "rb"),
+                    "p_value": float(np.clip(p_val, 0.0, 1.0)),
+                }
+            )
+
+    # 2. Chi-square on 90-day and 180-day inactivity (All & Strict non-bot)
+    for pop_label, base_df in [("all", df), ("strict_non_bot", strict_nb)]:
+        for w_days, elig_col, ab_col in [
+            (90, "eligible_90d", "is_abandoned_90d"),
+            (180, "eligible_180d", "is_abandoned_180d"),
+        ]:
+            elig_sub = base_df[base_df[elig_col] == 1]
+            g1 = elig_sub[elig_sub[grp_col] == 1]
+            g0 = elig_sub[elig_sub[grp_col] == 0]
+            ct = pd.crosstab(elig_sub[grp_col], elig_sub[ab_col])
+            if ct.shape[0] >= 2 and ct.shape[1] >= 2:
+                c_stat, c_p, _, _ = chi2_contingency(ct)
+                cv = float(np.sqrt(c_stat / max(1, len(elig_sub))))
+            else:
+                c_stat, c_p, cv = 0.0, 1.0, 0.0
+            r1 = float(g1[ab_col].mean()) if len(g1) > 0 else 0.0
+            r0 = float(g0[ab_col].mean()) if len(g0) > 0 else 0.0
+            exp_rows.append(
+                {
+                    "cohort": f"chi2_{pop_label}_{w_days}d",
+                    "n_total": int(len(elig_sub)),
+                    "analysis_type": "chi_square_inactivity",
+                    "comparison_or_predictor": grp_desc,
+                    "outcome": ab_col,
+                    "group1_n": int(len(g1)),
+                    "group0_n": int(len(g0)),
+                    "group1_mean": r1,
+                    "group0_mean": r0,
+                    "group1_median": float(elig_sub[ab_col].mean()) if len(elig_sub) > 0 else 0.0,
+                    "group0_median": r1 - r0,
+                    "stat_value": float(c_stat),
+                    "effect_size": cv,
+                    "ci_95_low": min(r1, r0),
+                    "ci_95_high": max(r1, r0),
+                    "effect_size_label": effect_size_label(cv, "cramers_v"),
+                    "p_value": float(np.clip(c_p, 0.0, 1.0)),
+                }
+            )
+
+    # 3. Kaplan-Meier & Log-Rank tests (90d primary event & 180d sensitivity) on All & Strict non-bot
+    km_configs = [
+        ("all_history_skills", df, "duration_days", "event", "kaplan_meier_logrank_90d"),
+        ("strict_non_bot_skills", strict_nb, "duration_days", "event", "kaplan_meier_logrank_90d"),
+        ("all_history_skills", df, "duration_days_180d", "event_180d", "kaplan_meier_logrank_180d_sensitivity"),
+        ("strict_non_bot_skills", strict_nb, "duration_days_180d", "event_180d", "kaplan_meier_logrank_180d_sensitivity"),
+    ]
+    for km_cohort, km_df, dur_col, ev_col, analysis_tag in km_configs:
+        if len(km_df) < 2:
+            continue
+        g1 = km_df[km_df[grp_col] == 1]
+        g0 = km_df[km_df[grp_col] == 0]
+        if len(g1) == 0 or len(g0) == 0:
+            continue
+        lr_chi2, lr_p = logrank_test_two_groups(
+            g1[dur_col].to_numpy(),
+            g1[ev_col].to_numpy(),
+            g0[dur_col].to_numpy(),
+            g0[ev_col].to_numpy(),
+        )
+        t1, s1, cil1, cih1 = compute_kaplan_meier(g1[dur_col].to_numpy(), g1[ev_col].to_numpy())
+        t0, s0, cil0, cih0 = compute_kaplan_meier(g0[dur_col].to_numpy(), g0[ev_col].to_numpy())
+        s1_30 = km_survival_at(t1, s1, 30.0)
+        s0_30 = km_survival_at(t0, s0, 30.0)
+        cv = float(np.sqrt(lr_chi2 / max(1, len(km_df))))
+        exp_km[(km_cohort, analysis_tag, grp_col)] = {
+            "chi2": lr_chi2,
+            "p_value": lr_p,
+            "s1_30d": s1_30,
+            "s0_30d": s0_30,
+            "curve1": (t1, s1, cil1, cih1),
+            "curve0": (t0, s0, cil0, cih0),
+            "n1": len(g1),
+            "n0": len(g0),
+        }
+        exp_rows.append(
+            {
+                "cohort": km_cohort,
+                "n_total": int(len(km_df)),
+                "analysis_type": analysis_tag,
+                "comparison_or_predictor": grp_desc,
+                "outcome": dur_col,
+                "group1_n": int(len(g1)),
+                "group0_n": int(len(g0)),
+                "group1_mean": float(g1[dur_col].mean()),
+                "group0_mean": float(g0[dur_col].mean()),
+                "group1_median": s1_30,
+                "group0_median": s0_30,
+                "stat_value": float(lr_chi2),
+                "effect_size": cv,
+                "ci_95_low": min(s1_30, s0_30),
+                "ci_95_high": max(s1_30, s0_30),
+                "effect_size_label": effect_size_label(cv, "cramers_v"),
+                "p_value": float(lr_p),
+            }
+        )
+
+    exp_df = pd.DataFrame(exp_rows)
+    if len(exp_df) > 0:
+        exp_df["fdr_family"] = "exploratory_stars_ge_100"
+        exp_df["q_value"] = benjamini_hochberg(exp_df["p_value"].to_numpy(dtype=float))
+        exp_df["significant_q_0_05"] = (exp_df["q_value"] < 0.05).astype(int)
+    return exp_df, exp_km
 
 
 # --------------------------------------------------
@@ -1002,8 +1190,116 @@ def write_findings_report(df, stats_df, km_summary, stars_top_third_cutoff, resu
     km_st_snb = km_summary[("strict_non_bot_skills", "kaplan_meier_logrank_90d", "is_popular_stars")]
     km_180_own = km_summary[("uncensored_180d_all", "kaplan_meier_logrank_180d_sensitivity", "is_adopted_2plus_owners")]
 
-    n_tests = len(stats_df)
-    n_sig = int(stats_df["significant_q_0_05"].sum())
+    primary_stats = stats_df[stats_df["fdr_family"] == "primary"]
+    exp_stats = stats_df[stats_df["fdr_family"] == "exploratory_stars_ge_100"]
+    n_tests = len(primary_stats)
+    n_sig = int(primary_stats["significant_q_0_05"].sum())
+
+    def get_row_opt(cohort, analysis_type, comp, outcome):
+        sub = stats_df[
+            (stats_df["cohort"] == cohort)
+            & (stats_df["analysis_type"] == analysis_type)
+            & (stats_df["comparison_or_predictor"] == comp)
+            & (stats_df["outcome"] == outcome)
+        ]
+        return sub.iloc[0] if len(sub) > 0 else None
+
+    exp_desc = "exploratory_stars_ge_100_vs_rest"
+    n_exp_tests = len(exp_stats)
+    n_exp_sig = int(exp_stats["significant_q_0_05"].sum()) if n_exp_tests > 0 else 0
+    exp_section_md = ""
+    exp_conclusion_note = ""
+    if n_exp_tests > 0:
+        exp_mw_lines = [
+            "| Cohort | Group Sizes ($\\ge 100\\star$ vs. $< 100\\star$) | Metric | Mean ($\\ge 100\\star$ vs. $< 100\\star$) | Rank-Biserial $r_{rb}$ [95% CI] | Label | Raw $p$-value | Exploratory BH $q$-value |",
+            "| :--- | :---: | :--- | :---: | :---: | :---: | :---: | :---: |",
+        ]
+        for coh_key, coh_lbl in [
+            ("all_history_skills", "All history"),
+            ("strict_non_bot_skills", "Strict non-bot"),
+        ]:
+            for metric in ["total_commits", "active_lifespan_days", "update_rate_per_30d", "unique_authors"]:
+                r = get_row_opt(coh_key, "mann_whitney_u", exp_desc, metric)
+                if r is not None:
+                    exp_mw_lines.append(
+                        f"| {coh_lbl} ($N={int(r['n_total']):,}$) "
+                        f"| $n={int(r['group1_n']):,}$ vs. $n={int(r['group0_n']):,}$ "
+                        f"| `{metric}` "
+                        f"| {r['group1_mean']:.2f} vs. {r['group0_mean']:.2f} "
+                        f"| ${r['effect_size']:+.3f}$ [${r['ci_95_low']:+.3f}, {r['ci_95_high']:+.3f}$] "
+                        f"| {r['effect_size_label']} "
+                        f"| {_fmt_p(r['p_value'])} | {_fmt_p(r['q_value'])} |"
+                    )
+
+        exp_chi_lines = [
+            "| Cohort & Window | $\\ge 100\\star$ Inactive % ($n$) | $< 100\\star$ Inactive % ($n$) | $\\chi^2$ | Raw $p$-value | Exploratory BH $q$-value |",
+            "| :--- | :---: | :---: | :---: | :---: | :---: |",
+        ]
+        for coh_key, coh_lbl, ab_col in [
+            ("chi2_all_90d", "All 90d", "is_abandoned_90d"),
+            ("chi2_strict_non_bot_90d", "Strict Non-Bot 90d", "is_abandoned_90d"),
+            ("chi2_all_180d", "All 180d", "is_abandoned_180d"),
+            ("chi2_strict_non_bot_180d", "Strict Non-Bot 180d", "is_abandoned_180d"),
+        ]:
+            r = get_row_opt(coh_key, "chi_square_inactivity", exp_desc, ab_col)
+            if r is not None:
+                exp_chi_lines.append(
+                    f"| {coh_lbl} ($N={int(r['n_total']):,}$) "
+                    f"| **{100*r['group1_mean']:.1f}%** ($n={int(r['group1_n']):,}$) "
+                    f"| **{100*r['group0_mean']:.1f}%** ($n={int(r['group0_n']):,}$) "
+                    f"| {r['stat_value']:.2f} | {_fmt_p(r['p_value'])} | {_fmt_p(r['q_value'])} |"
+                )
+
+        exp_km_lines = []
+        for coh_key, coh_lbl, tag, win_lbl in [
+            ("all_history_skills", "All history", "kaplan_meier_logrank_90d", "90d event"),
+            ("strict_non_bot_skills", "Strict non-bot", "kaplan_meier_logrank_90d", "90d event"),
+            ("all_history_skills", "All history", "kaplan_meier_logrank_180d_sensitivity", "180d event"),
+            ("strict_non_bot_skills", "Strict non-bot", "kaplan_meier_logrank_180d_sensitivity", "180d event"),
+        ]:
+            km_r = get_row_opt(coh_key, tag, exp_desc, "duration_days" if "90d" in tag else "duration_days_180d")
+            if km_r is not None:
+                exp_km_lines.append(
+                    f"- **{coh_lbl} ({win_lbl}, $n={int(km_r['group1_n']):,}$ vs. $n={int(km_r['group0_n']):,}$):** "
+                    f"30-day survival $S(30\\text{{d}}) = {100*km_r['group1_median']:.1f}\\%$ vs. "
+                    f"${100*km_r['group0_median']:.1f}\\%$; log-rank $\\chi^2 = {km_r['stat_value']:.2f}$, "
+                    f"$p = $ {_fmt_p(km_r['p_value'])}, exploratory BH $q = $ {_fmt_p(km_r['q_value'])}."
+                )
+
+        c90_100 = get_row_opt("chi2_all_90d", "chi_square_inactivity", exp_desc, "is_abandoned_90d")
+        km90_100 = get_row_opt("all_history_skills", "kaplan_meier_logrank_90d", exp_desc, "duration_days")
+        mw_ur_100 = get_row_opt("all_history_skills", "mann_whitney_u", exp_desc, "update_rate_per_30d")
+        if c90_100 is not None and km90_100 is not None and mw_ur_100 is not None:
+            km_phrase = (
+                f"higher Kaplan-Meier survival (log-rank $\\chi^2 = {km90_100['stat_value']:.2f}$, exploratory $q = $ {_fmt_p(km90_100['q_value'])})"
+                if km90_100["q_value"] < 0.05
+                else f"still no statistically significant difference in Kaplan-Meier survival (log-rank $\\chi^2 = {km90_100['stat_value']:.2f}$, exploratory $q = $ {_fmt_p(km90_100['q_value'])})"
+            )
+            exp_conclusion_note = (
+                f" By contrast, the post-hoc exploratory high-star threshold (`primary_repo_stars >= 100`, "
+                f"$n = {int(km90_100['group1_n']):,}$ All / $n = {int(df[(df['is_strict_non_bot']==1) & (df['is_stars_ge_100']==1)].shape[0]):,}$ Strict non-bot) "
+                f"isolates a small high-visibility subset with higher commit/update activity ($r_{{rb}} = {mw_ur_100['effect_size']:+.3f}$, "
+                f"{mw_ur_100['effect_size_label']}) and lower 90-day inactivity ({100*c90_100['group1_mean']:.1f}% vs. "
+                f"{100*c90_100['group0_mean']:.1f}%, exploratory $q = $ {_fmt_p(c90_100['q_value'])}), though with "
+                f"{km_phrase}. Because this threshold was chosen after seeing the primary results, "
+                f"it is hypothesis-generating rather than confirmatory."
+            )
+
+        exp_section_md = f"""
+---
+
+## 5. Exploratory Sensitivity Check: High-Star Threshold (`primary_repo_stars >= 100`)
+> **Exploratory Status:** This threshold (`primary_repo_stars >= 100` vs. `< 100`) is **exploratory and was chosen after seeing the primary results** (where the pre-specified top-third cutoff fell at only `{stars_top_third_cutoff:.0f}` stars). All {n_exp_tests} tests below are adjusted with Benjamini-Hochberg FDR as a **separate exploratory family** ({n_exp_sig}/{n_exp_tests} pass at $q < 0.05$) so primary estimates, raw $p$-values, and primary $q$-values remain completely unchanged.
+
+### A. Maintenance Metrics (Mann-Whitney U, Bootstrap 95% CIs)
+{chr(10).join(exp_mw_lines)}
+
+### B. 90-Day & 180-Day Inactivity ($\\chi^2$)
+{chr(10).join(exp_chi_lines)}
+
+### C. Kaplan-Meier Survival & Log-Rank Tests ($T \\ge 1$ Day)
+{chr(10).join(exp_km_lines)}
+"""
 
     findings_md = f"""# Q3: Do Popular AI Agent Skills Continue to Improve Over Time, or Do Developers Stop Maintaining Them?
 
@@ -1013,7 +1309,7 @@ We analyzed all $N = {n_all:,}$ representative skills in `agent_skills_sample.db
 - **Primary Abandonment Window (90 Days):** Because the ecosystem is young, **90-day inactivity** (`days_since_last_commit >= 90` among skills aged $\\ge 90$ days; **$N = {len(e90_all):,}$** eligible in All, **$N = {len(e90_snb):,}$** in Strict non-bot) is elevated as the primary window, alongside **180-day** ($N = {len(e180_all):,}$ eligible) and **365-day** ($N = {len(e365_all):,}$ eligible) sensitivity checks.
 - **Maintenance Metrics:** `total_commits`, `active_lifespan_days`, `unique_authors` (excluding `Bot`-typed accounts; {n_bots_any} skills have any bot commit, {n_bots_last} have a bot last commit), and age-normalized **`update_rate_per_30d`** $= (\\text{{total\\_commits}} - 1) / \\max(1, \\text{{skill\\_age\\_days}} / 30.0)$.
 - **Cohorts & Popularity Dimensions:** All analyses are reported on both **All history skills ($N = {n_all:,}$)** and **Strict non-bot skills ($N = {n_strict_nb:,}$)**, explicitly comparing **popularity by adoption** (`owner_count >= 2` primary; `repo_count_non_fork > 1` secondary) vs. **popularity by attention** (representative-repo stars `primary_repo_stars >= {stars_top_third_cutoff:.0f}`, top third vs. rest).
-- **Uncertainty & Multiple-Testing Control:** All raw Spearman, age-controlled partial Spearman (controlling for `days_since_first_commit`), and Mann-Whitney rank-biserial estimates include **1,000-resample bootstrap 95% CIs** (`seed=42`), Romano (2006) / Cohen (1988) magnitude labels, and **Benjamini-Hochberg FDR-adjusted $q$-values** across all {n_tests} tests ({n_sig}/{n_tests} pass at $q < 0.05$).
+- **Uncertainty & Multiple-Testing Control:** All raw Spearman, age-controlled partial Spearman (controlling for `days_since_first_commit`), and Mann-Whitney rank-biserial estimates include **1,000-resample bootstrap 95% CIs** (`seed=42`), Romano (2006) / Cohen (1988) magnitude labels, and **Benjamini-Hochberg FDR-adjusted $q$-values** across all {n_tests} primary tests ({n_sig}/{n_tests} pass at $q < 0.05$).
 
 ---
 
@@ -1054,17 +1350,17 @@ We analyzed all $N = {n_all:,}$ representative skills in `agent_skills_sample.db
 - **By Representative-Repo Stars (`primary_repo_stars >= {stars_top_third_cutoff:.0f}` vs. rest):**
   - **All history ($N = {n_all:,}$):** 30-day survival $S(30\\text{{d}}) = {100*km_st_all['s1_30d']:.1f}\\%$ vs. ${100*km_st_all['s0_30d']:.1f}\\%$; log-rank $\\chi^2 = {km_st_all['chi2']:.2f}$, $p = $ {_fmt_p(km_st_all['p_value'])} (no meaningful survival advantage).
   - **Strict non-bot ($N = {n_strict_nb:,}$):** 30-day survival $S(30\\text{{d}}) = {100*km_st_snb['s1_30d']:.1f}\\%$ vs. ${100*km_st_snb['s0_30d']:.1f}\\%$; log-rank $\\chi^2 = {km_st_snb['chi2']:.2f}$, $p = $ {_fmt_p(km_st_snb['p_value'])}.
-
+{exp_section_md}
 ---
 
-## 5. Methodological Caveat: Representative-Copy Commit History
+## 6. Methodological Caveat: Representative-Copy Commit History
 > **Important Caveat (Representative-Copy Sampling):** In `agent_skills_sample.db`, Git commit history (`history_fetched = 1`) is recorded **only for the single representative copy (`dedup_primary = 1`)** of each distinct `file_sha`, not across every repository holding that hash. For a widely copied skill (`owner_count >= 2` or `repo_count_non_fork > 1`), the selected representative is frequently a **vendored downstream copy** that was checked in once and never modified locally, rather than the upstream author's canonical repository. Consequently, the strong negative association between adoption and maintenance ("copy-and-freeze" / {100*c90_own_all['group1_mean']:.1f}% vs. {100*c90_own_all['group0_mean']:.1f}% 90-day inactivity) reflects both genuine vendoring behavior in downstream repositories **and** this measurement boundary on where commit history was sampled.
 
 ---
 
-## 6. Conclusion for RQ3
+## 7. Conclusion for RQ3
 1. **Most Skills Are Static After Creation:** {pct_single_commit:.1f}% of skills have only 1 commit and {100.0 * float(e90_all['is_abandoned_90d'].mean()):.1f}% of skills aged $\\ge 90$ days have had no updates in the 90 days prior to `{SNAPSHOT_DATE}`.
-2. **Repository Stars Do Not Drive Ongoing Maintenance:** Representative-repo stars exhibit negligible effect sizes on commits, lifespan, and update rate, and no statistically significant difference in Kaplan-Meier survival.
+2. **Star-Based Popularity Depends on the Threshold:** At the pre-specified top-third cutoff (`primary_repo_stars >= {stars_top_third_cutoff:.0f}`), representative-repo stars exhibit negligible effect sizes on commits, lifespan, and update rate and no statistically significant difference in Kaplan-Meier survival.{exp_conclusion_note}
 3. **Widely Adopted Skills Show Higher Observed Inactivity — With the Representative-Copy Caveat:** Both All and Strict non-bot cohorts confirm significantly lower update rates and faster drop-off in Kaplan-Meier survival among adopted skills, consistent with "copy-and-freeze" vendoring, while recognizing that upstream maintenance outside the sampled representative repository is unobserved.
 """
 
@@ -1119,6 +1415,7 @@ def run(database_path, output_root=ROOT, n_boot=DEFAULT_N_BOOT, seed=DEFAULT_SEE
         "is_adopted_2plus_owners",
         "is_reused",
         "is_popular_stars",
+        "is_stars_ge_100",
         "eligible_90d",
         "eligible_180d",
         "eligible_365d",

@@ -6,7 +6,7 @@ We analyzed all $N = 3,010$ representative skills in `agent_skills_sample.db` wi
 - **Primary Abandonment Window (90 Days):** Because the ecosystem is young, **90-day inactivity** (`days_since_last_commit >= 90` among skills aged $\ge 90$ days; **$N = 1,428$** eligible in All, **$N = 1,353$** in Strict non-bot) is elevated as the primary window, alongside **180-day** ($N = 149$ eligible) and **365-day** ($N = 1$ eligible) sensitivity checks.
 - **Maintenance Metrics:** `total_commits`, `active_lifespan_days`, `unique_authors` (excluding `Bot`-typed accounts; 36 skills have any bot commit, 33 have a bot last commit), and age-normalized **`update_rate_per_30d`** $= (\text{total\_commits} - 1) / \max(1, \text{skill\_age\_days} / 30.0)$.
 - **Cohorts & Popularity Dimensions:** All analyses are reported on both **All history skills ($N = 3,010$)** and **Strict non-bot skills ($N = 2,872$)**, explicitly comparing **popularity by adoption** (`owner_count >= 2` primary; `repo_count_non_fork > 1` secondary) vs. **popularity by attention** (representative-repo stars `primary_repo_stars >= 2`, top third vs. rest).
-- **Uncertainty & Multiple-Testing Control:** All raw Spearman, age-controlled partial Spearman (controlling for `days_since_first_commit`), and Mann-Whitney rank-biserial estimates include **1,000-resample bootstrap 95% CIs** (`seed=42`), Romano (2006) / Cohen (1988) magnitude labels, and **Benjamini-Hochberg FDR-adjusted $q$-values** across all 323 tests (253/323 pass at $q < 0.05$).
+- **Uncertainty & Multiple-Testing Control:** All raw Spearman, age-controlled partial Spearman (controlling for `days_since_first_commit`), and Mann-Whitney rank-biserial estimates include **1,000-resample bootstrap 95% CIs** (`seed=42`), Romano (2006) / Cohen (1988) magnitude labels, and **Benjamini-Hochberg FDR-adjusted $q$-values** across all 323 primary tests (253/323 pass at $q < 0.05$).
 
 ---
 
@@ -60,12 +60,43 @@ We analyzed all $N = 3,010$ representative skills in `agent_skills_sample.db` wi
 
 ---
 
-## 5. Methodological Caveat: Representative-Copy Commit History
+## 5. Exploratory Sensitivity Check: High-Star Threshold (`primary_repo_stars >= 100`)
+> **Exploratory Status:** This threshold (`primary_repo_stars >= 100` vs. `< 100`) is **exploratory and was chosen after seeing the primary results** (where the pre-specified top-third cutoff fell at only `2` stars). All 44 tests below are adjusted with Benjamini-Hochberg FDR as a **separate exploratory family** (24/44 pass at $q < 0.05$) so primary estimates, raw $p$-values, and primary $q$-values remain completely unchanged.
+
+### A. Maintenance Metrics (Mann-Whitney U, Bootstrap 95% CIs)
+| Cohort | Group Sizes ($\ge 100\star$ vs. $< 100\star$) | Metric | Mean ($\ge 100\star$ vs. $< 100\star$) | Rank-Biserial $r_{rb}$ [95% CI] | Label | Raw $p$-value | Exploratory BH $q$-value |
+| :--- | :---: | :--- | :---: | :---: | :---: | :---: | :---: |
+| All history ($N=3,010$) | $n=173$ vs. $n=2,837$ | `total_commits` | 3.83 vs. 1.96 | $+0.308$ [$+0.223, +0.393$] | small | $2.48 \times 10^{-16}$ | $5.45 \times 10^{-15}$ |
+| All history ($N=3,010$) | $n=173$ vs. $n=2,837$ | `active_lifespan_days` | 23.77 vs. 8.73 | $+0.301$ [$+0.217, +0.386$] | small | $1.49 \times 10^{-15}$ | $1.64 \times 10^{-14}$ |
+| All history ($N=3,010$) | $n=173$ vs. $n=2,837$ | `update_rate_per_30d` | 1.22 vs. 0.42 | $+0.290$ [$+0.211, +0.376$] | small | $1.49 \times 10^{-14}$ | $1.10 \times 10^{-13}$ |
+| All history ($N=3,010$) | $n=173$ vs. $n=2,837$ | `unique_authors` | 1.05 vs. 1.03 | $+0.013$ [$-0.023, +0.057$] | negligible | $0.4341$ | $0.5618$ |
+| Strict non-bot ($N=2,872$) | $n=157$ vs. $n=2,715$ | `total_commits` | 4.04 vs. 1.95 | $+0.326$ [$+0.237, +0.414$] | small | $1.04 \times 10^{-16}$ | $4.59 \times 10^{-15}$ |
+| Strict non-bot ($N=2,872$) | $n=157$ vs. $n=2,715$ | `active_lifespan_days` | 25.56 vs. 8.58 | $+0.320$ [$+0.232, +0.405$] | small | $4.36 \times 10^{-16}$ | $6.40 \times 10^{-15}$ |
+| Strict non-bot ($N=2,872$) | $n=157$ vs. $n=2,715$ | `update_rate_per_30d` | 1.32 vs. 0.42 | $+0.308$ [$+0.219, +0.395$] | small | $5.82 \times 10^{-15}$ | $5.12 \times 10^{-14}$ |
+| Strict non-bot ($N=2,872$) | $n=157$ vs. $n=2,715$ | `unique_authors` | 1.06 vs. 1.04 | $+0.016$ [$-0.016, +0.053$] | negligible | $0.3170$ | $0.4649$ |
+
+### B. 90-Day & 180-Day Inactivity ($\chi^2$)
+| Cohort & Window | $\ge 100\star$ Inactive % ($n$) | $< 100\star$ Inactive % ($n$) | $\chi^2$ | Raw $p$-value | Exploratory BH $q$-value |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| All 90d ($N=1,428$) | **71.7%** ($n=99$) | **87.4%** ($n=1,329$) | 17.99 | $2.22 \times 10^{-5}$ | $6.10 \times 10^{-5}$ |
+| Strict Non-Bot 90d ($N=1,353$) | **69.0%** ($n=87$) | **87.4%** ($n=1,266$) | 21.90 | $2.87 \times 10^{-6}$ | $9.02 \times 10^{-6}$ |
+| All 180d ($N=149$) | **45.5%** ($n=11$) | **80.4%** ($n=138$) | 5.34 | $0.0208$ | $0.0398$ |
+| Strict Non-Bot 180d ($N=144$) | **45.5%** ($n=11$) | **79.7%** ($n=133$) | 4.95 | $0.0262$ | $0.0480$ |
+
+### C. Kaplan-Meier Survival & Log-Rank Tests ($T \ge 1$ Day)
+- **All history (90d event, $n=173$ vs. $n=2,837$):** 30-day survival $S(30\text{d}) = 62.0\%$ vs. $60.0\%$; log-rank $\chi^2 = 0.07$, $p = $ $0.7845$, exploratory BH $q = $ $0.8419$.
+- **Strict non-bot (90d event, $n=157$ vs. $n=2,715$):** 30-day survival $S(30\text{d}) = 65.1\%$ vs. $60.2\%$; log-rank $\chi^2 = 0.84$, $p = $ $0.3601$, exploratory BH $q = $ $0.4951$.
+- **All history (180d event, $n=173$ vs. $n=2,837$):** 30-day survival $S(30\text{d}) = 97.1\%$ vs. $96.1\%$; log-rank $\chi^2 = 0.47$, $p = $ $0.4926$, exploratory BH $q = $ $0.5920$.
+- **Strict non-bot (180d event, $n=157$ vs. $n=2,715$):** 30-day survival $S(30\text{d}) = 96.8\%$ vs. $96.1\%$; log-rank $\chi^2 = 0.21$, $p = $ $0.6437$, exploratory BH $q = $ $0.7144$.
+
+---
+
+## 6. Methodological Caveat: Representative-Copy Commit History
 > **Important Caveat (Representative-Copy Sampling):** In `agent_skills_sample.db`, Git commit history (`history_fetched = 1`) is recorded **only for the single representative copy (`dedup_primary = 1`)** of each distinct `file_sha`, not across every repository holding that hash. For a widely copied skill (`owner_count >= 2` or `repo_count_non_fork > 1`), the selected representative is frequently a **vendored downstream copy** that was checked in once and never modified locally, rather than the upstream author's canonical repository. Consequently, the strong negative association between adoption and maintenance ("copy-and-freeze" / 97.3% vs. 82.4% 90-day inactivity) reflects both genuine vendoring behavior in downstream repositories **and** this measurement boundary on where commit history was sampled.
 
 ---
 
-## 6. Conclusion for RQ3
+## 7. Conclusion for RQ3
 1. **Most Skills Are Static After Creation:** 67.4% of skills have only 1 commit and 86.3% of skills aged $\ge 90$ days have had no updates in the 90 days prior to `2026-07-23`.
-2. **Repository Stars Do Not Drive Ongoing Maintenance:** Representative-repo stars exhibit negligible effect sizes on commits, lifespan, and update rate, and no statistically significant difference in Kaplan-Meier survival.
+2. **Star-Based Popularity Depends on the Threshold:** At the pre-specified top-third cutoff (`primary_repo_stars >= 2`), representative-repo stars exhibit negligible effect sizes on commits, lifespan, and update rate and no statistically significant difference in Kaplan-Meier survival. By contrast, the post-hoc exploratory high-star threshold (`primary_repo_stars >= 100`, $n = 173$ All / $n = 157$ Strict non-bot) isolates a small high-visibility subset with higher commit/update activity ($r_{rb} = +0.290$, small) and lower 90-day inactivity (71.7% vs. 87.4%, exploratory $q = $ $6.10 \times 10^{-5}$), though with still no statistically significant difference in Kaplan-Meier survival (log-rank $\chi^2 = 0.07$, exploratory $q = $ $0.8419$). Because this threshold was chosen after seeing the primary results, it is hypothesis-generating rather than confirmatory.
 3. **Widely Adopted Skills Show Higher Observed Inactivity — With the Representative-Copy Caveat:** Both All and Strict non-bot cohorts confirm significantly lower update rates and faster drop-off in Kaplan-Meier survival among adopted skills, consistent with "copy-and-freeze" vendoring, while recognizing that upstream maintenance outside the sampled representative repository is unobserved.
