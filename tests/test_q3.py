@@ -255,6 +255,55 @@ class Q3MaintenanceTests(unittest.TestCase):
             self.assertIn("Representative-Copy", findings)
             self.assertIn("vendored", findings.lower())
 
+    def test_exploratory_stars_ge_100_separate_fdr_family(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            db = root / "sample.db"
+            build_fixture_db(db)
+            with contextlib.redirect_stdout(io.StringIO()):
+                q3.run(db, root, n_boot=30, seed=42)
+
+            metrics = pd.read_csv(root / "results" / "q3_maintenance_metrics.csv")
+            self.assertIn("is_stars_ge_100", metrics.columns)
+            # Fixture has alice/r1 (100 stars: mid_active, bot_skill) and frank/r6 (250 stars: old_maintained_solo)
+            self.assertEqual(int(metrics["is_stars_ge_100"].sum()), 3)
+            self.assertEqual(int(metrics.loc[metrics["is_strict_non_bot"] == 1, "is_stars_ge_100"].sum()), 2)
+
+            stats = pd.read_csv(root / "results" / "q3_statistics.csv")
+            self.assertEqual(set(stats["fdr_family"].unique()), {"primary", "exploratory_stars_ge_100"})
+
+            primary = stats[stats["fdr_family"] == "primary"].reset_index(drop=True)
+            exp = stats[stats["fdr_family"] == "exploratory_stars_ge_100"].reset_index(drop=True)
+
+            # Separate Benjamini-Hochberg families: each family's q_values match BH on that family alone
+            np.testing.assert_allclose(
+                primary["q_value"].to_numpy(),
+                q3.benjamini_hochberg(primary["p_value"].to_numpy()),
+                atol=1e-12,
+            )
+            np.testing.assert_allclose(
+                exp["q_value"].to_numpy(),
+                q3.benjamini_hochberg(exp["p_value"].to_numpy()),
+                atol=1e-12,
+            )
+
+            # Verify exploratory check covers MW, 90d/180d chi2, and 90d/180d KM on All and Strict non-bot
+            self.assertEqual(set(exp["comparison_or_predictor"].unique()), {"exploratory_stars_ge_100_vs_rest"})
+            self.assertIn("all_history_skills", set(exp["cohort"]))
+            self.assertIn("strict_non_bot_skills", set(exp["cohort"]))
+            self.assertIn("chi2_all_90d", set(exp["cohort"]))
+            self.assertIn("chi2_strict_non_bot_90d", set(exp["cohort"]))
+            self.assertIn("chi2_all_180d", set(exp["cohort"]))
+            self.assertIn("chi2_strict_non_bot_180d", set(exp["cohort"]))
+            self.assertTrue(
+                {"mann_whitney_u", "chi_square_inactivity", "kaplan_meier_logrank_90d", "kaplan_meier_logrank_180d_sensitivity"}
+                <= set(exp["analysis_type"])
+            )
+
+            findings = (root / "results" / "q3_findings.md").read_text(encoding="utf-8")
+            self.assertIn("exploratory and was chosen after seeing the primary results", findings.lower())
+            self.assertNotIn("Repository Stars Do Not Drive Ongoing Maintenance", findings)
+
 
 if __name__ == "__main__":
     unittest.main()
