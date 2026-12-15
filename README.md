@@ -32,12 +32,16 @@ CS520-Fab4-Project/
 │   ├── q1_extended_analysis.py      # RQ1 extended (All/Strict, NB GLM, bootstrap, BH-FDR, --review-only)
 │   ├── q2_duplication_clustering.py # RQ2 MinHash/LSH + exact Jaccard verification & --review-only
 │   ├── q3_maintenance_analysis.py   # RQ3 90d/180d/365d inactivity, partial Spearman, KM survival
-│   └── eval_sanity_checks.py        # Cross-RQ data quality & evaluation sanity checks
+│   ├── eval_sanity_checks.py        # Cross-RQ data quality & evaluation sanity checks
+│   └── results_synthesis.py         # Final results tables, headline statistics, and RQ2 precision figure
 ├── tests/
-│   ├── test_q1_extended.py          # 7 isolated SQLite-fixture tests for RQ1 extended
-│   ├── test_q2.py                   # 10 isolated SQLite-fixture tests for RQ2
-│   └── test_q3.py                   # 6 isolated SQLite-fixture tests for RQ3
+│   ├── test_q1_extended.py          # 7 tests for RQ1 extended
+│   ├── test_q2.py                   # 10 tests for RQ2
+│   ├── test_q3.py                   # 7 tests for RQ3
+│   └── test_results_synthesis.py    # 6 tests for final results synthesis
 ├── results/                         # Computed CSVs, validation samples, and Markdown reports
+│   ├── eval/                        # Cross-RQ evaluation and sanity check outputs
+│   └── final/                       # Final results tables and headline statistics
 ├── figures/                         # Publication figures (.png and .svg)
 ├── requirements.txt                 # Python dependencies
 └── data/                            # Local-only (gitignored): place agent_skills_sample.db here
@@ -77,7 +81,7 @@ All scripts are deterministic (`seed=42`) and can be run from the repository roo
 ```bash
 python -m unittest discover -s tests -v
 ```
-Runs all **23 unit tests** across `test_q1_extended.py`, `test_q2.py`, and `test_q3.py` using lightweight temporary SQLite fixtures.
+Runs all **30 unit tests** across `test_q1_extended.py`, `test_q2.py`, `test_q3.py`, and `test_results_synthesis.py` using lightweight temporary fixtures.
 
 ### Run Each Analysis Pipeline
 ```bash
@@ -99,6 +103,52 @@ python scripts/q3_maintenance_analysis.py
 
 # Cross-RQ Evaluation Sanity Checks
 python scripts/eval_sanity_checks.py
+
+# Final Results Synthesis
+python scripts/results_synthesis.py
+```
+
+The final results synthesis script combines the analysis outputs to regenerate the final results tables, headline statistics, and RQ2 precision figure used in the final report.
+
+### Manual Validation
+
+The completed manual validation labels are included in the repository:
+
+- `results/validation_sample_q1_quality.csv`
+- `results/validation_sample_q2_duplicates.csv`
+
+These files contain the recorded human reviewer labels used to calculate parser accuracy, near-duplicate precision, reviewer agreement, and Cohen's kappa.
+
+Existing reviewer labels are preserved when the analysis pipelines are rerun. The `--review-only` commands allow validation statistics to be recalculated without repeating the manual review.
+
+---
+
+## Final Report Outputs
+
+The generated results and figures used to support the final report are located in the following files:
+
+| Report Component | Source |
+| :--- | :--- |
+| Final headline statistics and table values | [`results/final/headline_results.csv`](results/final/headline_results.csv) |
+| RQ1 statistical results | [`results/q1_extended_statistics.csv`](results/q1_extended_statistics.csv) |
+| RQ1 extracted features | [`results/q1_extended_features.csv`](results/q1_extended_features.csv) |
+| RQ1 adoption and structural effects | [`figures/q1_extended_effects.png`](figures/q1_extended_effects.png) |
+| RQ1 baseline scatterplot | [`figures/q1_scatterplot.png`](figures/q1_scatterplot.png) |
+| RQ1 baseline boxplot | [`figures/q1_boxplot.png`](figures/q1_boxplot.png) |
+| RQ2 exact duplication results | [`results/q2_exact_baseline.csv`](results/q2_exact_baseline.csv) |
+| RQ2 threshold sensitivity | [`results/q2_threshold_sensitivity.csv`](results/q2_threshold_sensitivity.csv) |
+| RQ2 precision by similarity band | [`results/final/rq2_precision_by_band.csv`](results/final/rq2_precision_by_band.csv) |
+| RQ2 duplication figure | [`figures/q2_duplication_breakdown.png`](figures/q2_duplication_breakdown.png) |
+| RQ2 final precision figure | [`figures/final_rq2_precision_by_band.png`](figures/final_rq2_precision_by_band.png) |
+| RQ3 statistical results | [`results/q3_statistics.csv`](results/q3_statistics.csv) |
+| RQ3 maintenance metrics | [`results/q3_maintenance_metrics.csv`](results/q3_maintenance_metrics.csv) |
+| RQ3 survival and maintenance figure | [`figures/q3_survival_and_commits.png`](figures/q3_survival_and_commits.png) |
+| Manual validation agreement | [`results/final/manual_agreement.csv`](results/final/manual_agreement.csv) |
+
+All committed results can be inspected without downloading the original database. To regenerate the final synthesis outputs from the committed analysis results, run:
+
+```bash
+python scripts/results_synthesis.py
 ```
 
 ---
